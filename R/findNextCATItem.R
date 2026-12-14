@@ -220,9 +220,18 @@ findNextCATItem <- function(person, test, design, subset = NULL, start = TRUE,
     which_not_answered <- which(not_answered)
     if(is.null(subset)) subset <- 1L:test@length
     which_not_answered <- which_not_answered[which_not_answered %in% subset]
+    # items rejected by the Sympson-Hetter exposure control are only reconsidered
+    # once no other items remain in the bank
+    if(design@exposure_type == 'SH' && !values && length(person$exposure_rejected)){
+        pick <- !person$exposure_rejected[which_not_answered]
+        if(any(pick)){
+            not_answered[which_not_answered[!pick]] <- FALSE
+            which_not_answered <- which_not_answered[pick]
+        }
+    }
     criteria <- design@criteria
     if(criteria == 'seq')
-        which_not_answered <- which_not_answered[which_not_answered > lastitem]
+        which_not_answered <- setdiff(which_not_answered, person$items_answered)
     if(!length(which_not_answered)) stop('Ran out of items to administer.', call.=FALSE)
     K <- test@mo@Data$K
     if(values){
@@ -233,11 +242,12 @@ findNextCATItem <- function(person, test, design, subset = NULL, start = TRUE,
         not_answered <- rep(TRUE, length(not_answered))
     }
     if(criteria %in% c('MEI', 'MEPV', 'IKL', 'IKLP', 'IKLn', 'IKLPn')){
-        possible_patterns <- matrix(person$responses, sum(K[not_answered]),
+        # one row per response category of each candidate item
+        possible_patterns <- matrix(person$responses, sum(K[which_not_answered]),
                                     length(not_answered), byrow=TRUE)
         row <- 1L
         row_loc <- numeric(nrow(possible_patterns))
-        for(ii in which(not_answered)){
+        for(ii in which_not_answered){
             resp <- 0L:(K[ii] - 1L)
             row_loc[row:(row+length(resp)-1L)] <- ii
             for(j in seq_len(length(resp))){
@@ -258,6 +268,10 @@ findNextCATItem <- function(person, test, design, subset = NULL, start = TRUE,
         if(length(which_not_answered) == 1L) item <- which_not_answered
         else item <- sample(which_not_answered, 1L)
         if(design@use_content){
+            if(sum(!is.na(person$responses)) > 0){
+                tmp <- table(design@content[!is.na(person$responses)])
+                design@content_prop_empirical <- as.numeric(tmp/sum(tmp))
+            }
             dif <- design@content_prop - design@content_prop_empirical
             tmp <- names(dif)[which.max(dif)]
             if(length(tmp) > 1L) tmp <- tmp[sample(1L:length(tmp), 1L)]
@@ -285,7 +299,7 @@ findNextCATItem <- function(person, test, design, subset = NULL, start = TRUE,
     } else if(criteria == 'KLn'){
         KL(which_not_answered=which_not_answered,
            person=person, test=test, thetas=thetas,
-           delta=design@KL_delta*sqrt(sum(!is.na(person$responses))))
+           delta=design@KL_delta/sqrt(max(1L, sum(!is.na(person$responses)))))
     } else if(criteria == 'IKL'){
         IKL(which_not_answered=which_not_answered, possible_patterns=possible_patterns,
             person=person, test=test, row_loc=row_loc, delta=design@KL_delta, thetas=thetas)
@@ -296,11 +310,11 @@ findNextCATItem <- function(person, test, design, subset = NULL, start = TRUE,
     } else if(criteria == 'IKLn'){
         IKL(which_not_answered=which_not_answered, possible_patterns=possible_patterns,
             person=person, test=test, row_loc=row_loc, thetas=thetas,
-            delta=design@KL_delta*sqrt(sum(!is.na(person$responses))))
+            delta=design@KL_delta/sqrt(max(1L, sum(!is.na(person$responses)))))
     } else if(criteria == 'IKLPn'){
         IKL(which_not_answered=which_not_answered, possible_patterns=possible_patterns,
-            person=person, test=test, row_loc=row_loc, thetas=thetas,
-            delta=design@KL_delta*sqrt(sum(!is.na(person$responses))))
+            person=person, test=test, row_loc=row_loc, thetas=thetas, den=TRUE,
+            delta=design@KL_delta/sqrt(max(1L, sum(!is.na(person$responses)))))
     } else if(criteria == 'MI'){
         MI(which_not_answered=which_not_answered, person=person, test=test, thetas=thetas)
     } else if(criteria == 'MEI'){
@@ -310,9 +324,11 @@ findNextCATItem <- function(person, test, design, subset = NULL, start = TRUE,
         -MEPV(which_not_answered=which_not_answered, possible_patterns=possible_patterns,
               person=person, test=test, design=design, row_loc=row_loc, thetas=thetas)
     } else if(criteria == 'MLWI'){
-        MLWI(which_not_answered=which_not_answered, person=person, test=test, thetas=thetas)
+        MLWI(which_not_answered=which_not_answered, person=person, test=test,
+             design=design, thetas=thetas)
     } else if(criteria == 'MPWI'){
-        MLWI(which_not_answered=which_not_answered, person=person, test=test, thetas=thetas,
+        MLWI(which_not_answered=which_not_answered, person=person, test=test,
+             design=design, thetas=thetas,
              prior=TRUE)
     } else if(criteria == 'Drule' || criteria == 'DPrule'){
         Drule(which_not_answered=which_not_answered, person=person, test=test, thetas=thetas,
@@ -372,9 +388,11 @@ findNextCATItem <- function(person, test, design, subset = NULL, start = TRUE,
             while(TRUE){
                 item <- index[which.max(crit)][1L]
                 comp <- runif(1, 0, 1)
-                if(design@exposure[item] >= comp && person$valid_item[item]) break
+                if(design@exposure[item] >= comp) break
                 if(length(crit) == 1L) break
-                person$valid_item[item] <- FALSE
+                if(!length(person$exposure_rejected))
+                    person$exposure_rejected <- rep(FALSE, test@length)
+                person$exposure_rejected[item] <- TRUE
                 pick <- index != item
                 index <- index[pick]
                 crit <- crit[pick]
@@ -425,6 +443,16 @@ findNextItem.lp <- function(objective, person, design, test, all_index = FALSE, 
     lhs <- rbind(lhs, resp)
     dirs <- c(dirs, "==")
     rhs <- c(rhs, sum(resp))
+    # items that can not be selected (excluded or otherwise invalid)
+    unavailable <- unique(c(design@excluded, which(!person$valid_item)))
+    unavailable <- setdiff(unavailable, which(resp == 1))
+    if(length(unavailable)){
+        tmp <- numeric(nitems)
+        tmp[unavailable] <- 1
+        lhs <- rbind(lhs, tmp)
+        dirs <- c(dirs, "==")
+        rhs <- c(rhs, 0)
+    }
     out <- lp(direction = 'max', objective, const.mat=lhs,
               const.dir=dirs, const.rhs=rhs, all.bin = TRUE)
     if(out$status != 0L)
@@ -433,8 +461,9 @@ findNextItem.lp <- function(objective, person, design, test, all_index = FALSE, 
     if(all_index){
         return(which(solution == 1L))
     } else {
-        solution[items_answered] <- 0
-        ret <- if(sum(solution) == 0) NA else which.max(solution * objective2)
+        # most optimal (largest objective) of the selected items not yet administered
+        cand <- setdiff(which(solution == 1L), items_answered)
+        ret <- if(!length(cand)) NA else cand[which.max(objective2[cand])]
         return(ret)
     }
 }

@@ -1,3 +1,87 @@
+# mirtCAT 1.15
+
+- The default GUI has a refreshed look: a header bar, card-style panels, a full-width
+  primary `Next` button, response options rendered as selectable rows, timers shown as
+  badges, styled validation messages, and a mobile layout that places the item above the
+  sidebar. User `shinyGUI$css` is applied after these defaults, passing a `shinyGUI$theme` 
+  continues to use `shinythemes`, and `shinyGUI$theme = 'classic'` restores the previous 
+  plain Bootstrap appearance
+
+- `design$content_prop` must now be a named vector with exactly one element for each unique
+  value in `design$content`. Previously misspelled or missing categories were silently given
+  `NA` proportions
+
+- `extract.mirtCAT(person, 'items_in_bank')` now returns the locations of the items in the
+  original item bank. Previously the returned values were positions among the valid items only,
+  which differed whenever an item had been marked invalid (e.g., by `independent` constraints)
+
+- `criteria = 'KLn'`, `'IKLn'`, and `'IKLPn'` now use the decreasing interval
+  `KL_delta / sqrt(n)` (Chang and Ying, 1996), as documented. Previously the interval was
+  multiplied by `sqrt(n)`, and therefore increased as more items were administered
+
+- `findNextItem()` with an `objective` input now returns the unadministered item in the `lp()`
+  solution with the largest objective value. Excluded and otherwise invalid items are now 
+  also constrained out of the `lp()` solution
+
+- SPRT classification (`sprt_lower`/`sprt_upper`) now supports multidimensional tests, where
+  the inputs define two hypothesized points in the latent trait space. Supplying only one 
+  of `sprt_lower` or `sprt_upper`, or inputs whose length is not 1 or
+  the number of factors, now throws an informative error
+
+- New `design$sprt_type` input for multidimensional SPRT classification. The default,
+  `'composite'`, makes one whole-test decision, while `'dimension'` performs a separate SPRT
+  for each dimension (varying only that dimension, with the others fixed at their current
+  estimates) and terminates once every dimension has been classified
+
+- Items discarded by the Sympson-Hetter exposure control (`design$exposure` values between 0
+  and 1) are now considered again once all other items in the pool have been discarded
+
+- `design$constraints$excluded` may now be supplied as a double vector (e.g., `c(1, 2)`),
+  and `max_items` is reduced by the number of excluded items so that sessions no longer
+  terminate with 'Ran out of items to administer'
+
+- `design` elements (e.g., `customNextItem`, `customStop`, `max_items`) passed directly to
+  `mirtCAT()` rather than within `design = list(...)` now throw an informative error instead
+  of being silently ignored (#59)
+
+- Added a `customStop` function support to `design` input to allow custom termination
+  of the CAT session. This can be used instead of returning NA in the `customNextItem` approach
+  (requested by @jian-an-chen and Johan Braeken; see also #59). By default `customStop` is an additional
+  stopping rule that is combined with the internal rules (e.g., `max_items`, `min_SEM`) and is
+  only evaluated once `min_items` have been administered. Passing `design$customStop_only = TRUE`
+  instead uses `customStop` as the sole stopping rule
+
+- `customUpdateThetas` functions may now return a named list, the elements of which are
+  stored in `person$state` (accessible via `extract.mirtCAT(person, 'state')`) for use in
+  subsequent `customNextItem`, `customStop`, and `customUpdateThetas` calls, and are
+  returned in the `state` element of the final object (requested in #59)
+
+- Documentation clarifications regarding final theta estimates when `customNextItem` returns `NA`,
+  reproducing `criteria = 'MI'` via `iteminfo()` in `customNextItem`, and the single object vs
+  list return structure of `mirtCAT()` (#59)
+
+- Changed `$terminated_sucessfully` to `$GUI_terminated_sucessfully` to avoid
+  confusion, and added `terminated_early` element to `person` objects to indicate
+  whether the CAT termination criteria resulted in an early termination
+  
+### Fixes
+
+- `criteria = 'seq'` now selects the lowest-numbered unadministered item. Previously, using a
+  non-sequential `start_item` (e.g., `start_item = 'MI'`) could skip items and terminate with
+  'Ran out of items to administer' (#59)
+
+- `updateDesign()` now throws an error when `new_response` is not a valid category
+  for the selected item (i.e., not an integer between 0 and K-1) (reported in #55)
+
+- Fixed the integration-based Kullback-Leibler criteria (`'IKL'`, `'IKLP'`, `'IKLn'`,
+  `'IKLPn'`), which used a single scalar from the point-wise KL matrix rather than the
+  item's KL values over the integration grid. `'IKLPn'` also now includes the prior density weight,
+  and `computeCriteria()` no longer errors for these criteria after a single response
+
+- Fixed `shinyGUI$temp_file` resume for adaptive designs, which previously restarted
+  at the item in the same sequential position rather than the last administered
+  item (reported in #58)
+
 # mirtCAT 1.14
 
 - The `shinyGUI` list's `forced_choice` global specification in `mirtCAT()`

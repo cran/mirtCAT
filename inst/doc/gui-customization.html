@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>8. Customizing the graphical user interface</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">8. Customizing the graphical user
+interface</h1>
+
+
+
+<p><code>mirtCAT()</code> builds its interface with <code>shiny</code>,
+and almost every part of it can be changed: the item formats (through
+the <code>df</code> input), the surrounding pages, text, and styling
+(through the <code>shinyGUI</code> list), and, for full control, the
+input widgets and page layout themselves. This tutorial is a tour of
+these options, from the simplest to the most flexible.</p>
+<p>Because the interface requires an interactive browser session, the
+calls that launch the GUI are not evaluated in this document; copy them
+into an R session to try them out. Code that only builds the inputs is
+evaluated so that the structure of the objects can be seen.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(mirtCAT)</span></code></pre></div>
+<div id="item-formats-through-df" class="section level2">
+<h2>Item formats through <code>df</code></h2>
+<div id="response-types" class="section level3">
+<h3>Response types</h3>
+<p>The <code>Type</code> column selects the <code>shiny</code> input
+used for each item, and different items may use different types. Columns
+that are irrelevant for an item are set to <code>NA</code>; for example,
+the <code>min</code>, <code>max</code>, and <code>step</code> columns
+are only used by slider items, and are passed on to
+<code>shiny::sliderInput()</code>.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>    <span class="at">Question =</span> <span class="fu">c</span>(<span class="st">&#39;How would you rate your overall health?&#39;</span>,</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>                 <span class="st">&#39;Which of the following do you do at least weekly?&#39;</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>                 <span class="st">&#39;How many hours do you sleep on a typical night?&#39;</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>                 <span class="st">&#39;In what year were you born?&#39;</span>,</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>                 <span class="st">&#39;Select your highest completed level of education.&#39;</span>),</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>    <span class="at">Option.1 =</span> <span class="fu">c</span>(<span class="st">&#39;Poor&#39;</span>, <span class="st">&#39;Walk&#39;</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="st">&#39;Primary&#39;</span>),</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>    <span class="at">Option.2 =</span> <span class="fu">c</span>(<span class="st">&#39;Fair&#39;</span>, <span class="st">&#39;Run&#39;</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="st">&#39;Secondary&#39;</span>),</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>    <span class="at">Option.3 =</span> <span class="fu">c</span>(<span class="st">&#39;Good&#39;</span>, <span class="st">&#39;Cycle&#39;</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="st">&#39;Post-secondary&#39;</span>),</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>    <span class="at">Option.4 =</span> <span class="fu">c</span>(<span class="st">&#39;Excellent&#39;</span>, <span class="st">&#39;Swim&#39;</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="st">&#39;Graduate&#39;</span>),</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>    <span class="at">Type =</span> <span class="fu">c</span>(<span class="st">&#39;radio&#39;</span>, <span class="st">&#39;checkbox&#39;</span>, <span class="st">&#39;slider&#39;</span>, <span class="st">&#39;text&#39;</span>, <span class="st">&#39;select&#39;</span>),</span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>    <span class="at">min =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="cn">NA</span>, <span class="dv">0</span>, <span class="cn">NA</span>, <span class="cn">NA</span>),</span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>    <span class="at">max =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="cn">NA</span>, <span class="dv">14</span>, <span class="cn">NA</span>, <span class="cn">NA</span>),</span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>    <span class="at">step =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="cn">NA</span>, <span class="fl">0.5</span>, <span class="cn">NA</span>, <span class="cn">NA</span>),</span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>    <span class="at">value =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="cn">NA</span>, <span class="dv">7</span>, <span class="cn">NA</span>, <span class="cn">NA</span>),</span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>    <span class="at">Forced =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">FALSE</span>, <span class="cn">TRUE</span>, <span class="cn">FALSE</span>, <span class="cn">TRUE</span>)</span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>)</span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>df[, <span class="fu">c</span>(<span class="st">&#39;Type&#39;</span>, <span class="st">&#39;min&#39;</span>, <span class="st">&#39;max&#39;</span>, <span class="st">&#39;Forced&#39;</span>)]</span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="co">#&gt;       Type min max Forced</span></span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co">#&gt; 1    radio  NA  NA   TRUE</span></span>
+<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="co">#&gt; 2 checkbox  NA  NA  FALSE</span></span>
+<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a><span class="co">#&gt; 3   slider   0  14   TRUE</span></span>
+<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="co">#&gt; 4     text  NA  NA  FALSE</span></span>
+<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a><span class="co">#&gt; 5   select  NA  NA   TRUE</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(df)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">summary</span>(res)</span></code></pre></div>
+<p>The <code>Forced</code> column controls whether a response is
+required before continuing. For non-forced items
+<code>shinyGUI$time_before_answer</code> (default 1 second) prevents
+respondents from accidentally skipping an item by double-clicking.</p>
+</div>
+<div id="rich-item-stems" class="section level3">
+<h3>Rich item stems</h3>
+<p>Stems are passed to <code>shiny::HTML()</code>, so HTML tags can be
+used directly in <code>Question</code>, or <code>shiny</code> tag
+functions can be used and converted with <code>as.character()</code>.
+Mathematics can be written with MathJax delimiters.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>stems <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="fu">list</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>    <span class="st">&#39;Solve for </span><span class="sc">\\</span><span class="st">(x</span><span class="sc">\\</span><span class="st">): </span><span class="sc">\\</span><span class="st">(2x + 3 = 11</span><span class="sc">\\</span><span class="st">)&#39;</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>    <span class="fu">div</span>(<span class="st">&#39;Which word is&#39;</span>, <span class="fu">strong</span>(<span class="st">&#39;closest&#39;</span>), <span class="st">&#39;in meaning to&#39;</span>, <span class="fu">em</span>(<span class="st">&#39;ephemeral&#39;</span>), <span class="st">&#39;?&#39;</span>),</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>    <span class="fu">div</span>(<span class="fu">p</span>(<span class="st">&#39;Consider the table below.&#39;</span>),</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>        tags<span class="sc">$</span><span class="fu">table</span>(tags<span class="sc">$</span><span class="fu">tr</span>(tags<span class="sc">$</span><span class="fu">th</span>(<span class="st">&#39;Year&#39;</span>), tags<span class="sc">$</span><span class="fu">th</span>(<span class="st">&#39;Sales&#39;</span>)),</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>                   tags<span class="sc">$</span><span class="fu">tr</span>(tags<span class="sc">$</span><span class="fu">td</span>(<span class="st">&#39;2023&#39;</span>), tags<span class="sc">$</span><span class="fu">td</span>(<span class="st">&#39;120&#39;</span>)),</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>                   tags<span class="sc">$</span><span class="fu">tr</span>(tags<span class="sc">$</span><span class="fu">td</span>(<span class="st">&#39;2024&#39;</span>), tags<span class="sc">$</span><span class="fu">td</span>(<span class="st">&#39;150&#39;</span>))),</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>        <span class="fu">p</span>(<span class="st">&#39;By what percentage did sales increase?&#39;</span>))</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>), as.character)</span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="fu">substr</span>(stems[<span class="dv">3</span>], <span class="dv">1</span>, <span class="dv">80</span>)</span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt; [1] &quot;&lt;div&gt;\n  &lt;p&gt;Consider the table below.&lt;/p&gt;\n  &lt;table&gt;\n    &lt;tr&gt;\n      &lt;th&gt;Year&lt;/th&gt;\n&quot;</span></span></code></pre></div>
+<p>Longer stems, possibly including images, are often easier to maintain
+in external markdown or HTML files, whose paths are given in a
+<code>Stem</code> column (with <code>NA</code> for items without a
+file). Option labels can also contain HTML when the
+<code>HTMLOptions</code> column is <code>TRUE</code>, and the
+<code>shinyGUI$choiceNames</code> and <code>shinyGUI$choiceValues</code>
+lists allow arbitrary <code>shiny</code> content (e.g., images) as
+response options for radio and checkbox items.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>df<span class="sc">$</span>Stem <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="st">&#39;stems/item2.md&#39;</span>, <span class="st">&#39;stems/item3.html&#39;</span>, <span class="cn">NA</span>, <span class="cn">NA</span>)</span></code></pre></div>
+</div>
+<div id="scoring-mastery-and-timing" class="section level3">
+<h3>Scoring, mastery, and timing</h3>
+<p>For scored items an <code>Answer</code> column gives the key (or
+<code>Answer.1</code>, <code>Answer.2</code>, … for several correct
+answers). When the scoring rule is more complex than an exact match, a
+list of functions can be supplied through <code>AnswerFuns</code>, with
+<code>NA</code> for items using the <code>df</code> key. Each function
+receives the raw input and returns <code>TRUE</code> (correct) or
+<code>FALSE</code>.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>AnswerFuns <span class="ot">&lt;-</span> <span class="fu">as.list</span>(<span class="fu">rep</span>(<span class="cn">NA</span>, <span class="dv">3</span>))</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>AnswerFuns[[<span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="cf">function</span>(input) input <span class="sc">==</span> <span class="st">&#39;4&#39;</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>AnswerFuns[[<span class="dv">2</span>]] <span class="ot">&lt;-</span> <span class="cf">function</span>(input) <span class="fu">tolower</span>(<span class="fu">trimws</span>(input)) <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">&#39;paris&#39;</span>, <span class="st">&#39;paris, france&#39;</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>AnswerFuns[[<span class="dv">3</span>]] <span class="ot">&lt;-</span> <span class="cf">function</span>(input) <span class="fu">setequal</span>(input, <span class="fu">c</span>(<span class="st">&#39;2&#39;</span>, <span class="st">&#39;3&#39;</span>, <span class="st">&#39;5&#39;</span>))</span></code></pre></div>
+<p>The optional <code>Mastery</code> column requires the correct answer
+before the respondent may continue (useful in practice blocks), and
+<code>Timer</code> gives a per-item time limit in seconds after which
+the session moves on automatically.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>df_scored <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>    <span class="at">Question =</span> <span class="fu">c</span>(<span class="st">&#39;Solve for </span><span class="sc">\\</span><span class="st">(x</span><span class="sc">\\</span><span class="st">): </span><span class="sc">\\</span><span class="st">(2x + 3 = 11</span><span class="sc">\\</span><span class="st">)&#39;</span>, <span class="st">&#39;What is the capital of France?&#39;</span>,</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>                 <span class="st">&#39;Select all prime numbers.&#39;</span>),</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>    <span class="at">Option.1 =</span> <span class="fu">c</span>(<span class="st">&#39;3&#39;</span>, <span class="cn">NA</span>, <span class="st">&#39;1&#39;</span>), <span class="at">Option.2 =</span> <span class="fu">c</span>(<span class="st">&#39;4&#39;</span>, <span class="cn">NA</span>, <span class="st">&#39;2&#39;</span>),</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>    <span class="at">Option.3 =</span> <span class="fu">c</span>(<span class="st">&#39;5&#39;</span>, <span class="cn">NA</span>, <span class="st">&#39;3&#39;</span>), <span class="at">Option.4 =</span> <span class="fu">c</span>(<span class="st">&#39;7&#39;</span>, <span class="cn">NA</span>, <span class="st">&#39;4&#39;</span>), <span class="at">Option.5 =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="cn">NA</span>, <span class="st">&#39;5&#39;</span>),</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>    <span class="at">Type =</span> <span class="fu">c</span>(<span class="st">&#39;radio&#39;</span>, <span class="st">&#39;text&#39;</span>, <span class="st">&#39;checkbox&#39;</span>),</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>    <span class="at">Mastery =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">FALSE</span>, <span class="cn">FALSE</span>),</span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>    <span class="at">Timer =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">30</span>, <span class="dv">60</span>))</span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(df_scored, <span class="at">AnswerFuns =</span> AnswerFuns)</span></code></pre></div>
+</div>
+</div>
+<div id="the-surrounding-pages-and-text-shinygui" class="section level2">
+<h2>The surrounding pages and text: <code>shinyGUI</code></h2>
+<p>The <code>shinyGUI</code> list controls everything around the items.
+The most common elements are shown below; see <code>?mirtCAT</code> for
+the complete list. The examples that run an adaptive test use the scored
+items above with a small stand-in IRT model; in practice <code>mo</code>
+would be a model calibrated with <code>mirt()</code> (or built from
+known parameters with <code>generate.mirt_object()</code>).</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>mo <span class="ot">&lt;-</span> <span class="fu">generate.mirt_object</span>(<span class="fu">data.frame</span>(<span class="at">a1 =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">1.5</span>, <span class="fl">0.8</span>), <span class="at">d =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="sc">-</span><span class="fl">0.5</span>, <span class="fl">0.5</span>)), <span class="st">&#39;2PL&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>shinyGUI <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">&#39;Numeracy Assessment&#39;</span>,</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>    <span class="at">authors =</span> <span class="st">&#39;&#39;</span>,                             <span class="co"># &#39;&#39; hides the author box</span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>    <span class="at">instructions =</span> <span class="fu">c</span>(<span class="st">&#39;Select an answer and click the button to continue.&#39;</span>, <span class="st">&#39;Continue&#39;</span>),</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>    <span class="at">firstpage =</span> <span class="fu">list</span>(<span class="fu">h2</span>(<span class="st">&#39;Welcome&#39;</span>),</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>                     <span class="fu">p</span>(<span class="st">&#39;This assessment takes about 15 minutes.&#39;</span>),</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>                     <span class="fu">p</span>(<span class="st">&#39;Your responses are confidential.&#39;</span>)),</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>    <span class="at">begin_message =</span> <span class="st">&#39;Click Continue to begin the assessment.&#39;</span>,</span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>    <span class="at">lastpage =</span> <span class="cf">function</span>(person){</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>        <span class="fu">list</span>(<span class="fu">h3</span>(<span class="st">&#39;Thank you!&#39;</span>),</span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>             <span class="fu">p</span>(<span class="fu">sprintf</span>(<span class="st">&#39;You answered %i questions.&#39;</span>,</span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>                       <span class="fu">sum</span>(<span class="sc">!</span><span class="fu">is.na</span>(person<span class="sc">$</span>items_answered)))))</span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>    },</span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>    <span class="at">response_msg =</span> <span class="st">&#39;Please answer this question before continuing.&#39;</span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>)</span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(df_scored, mo, <span class="at">criteria =</span> <span class="st">&#39;MI&#39;</span>, <span class="at">AnswerFuns =</span> AnswerFuns, <span class="at">shinyGUI =</span> shinyGUI)</span></code></pre></div>
+<p><code>lastpage</code> is a function of the final <code>person</code>
+object, so the closing page can report results (for example, a score or
+a classification) to the respondent. Setting <code>firstpage</code> to
+an empty list removes the welcome page.</p>
+<div id="demographics" class="section level3">
+<h3>Demographics</h3>
+<p>A page of questions can be presented before the test starts. Any
+<code>shiny</code> inputs may be used; their <code>inputId</code>s must
+be listed in <code>demographics_inputIDs</code>, and the responses are
+returned in the <code>demographics</code> element of the results (and
+are available to custom functions through
+<code>extract.mirtCAT(person, &#39;demographics&#39;)</code>).</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>shinyGUI <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>    <span class="at">demographics =</span> <span class="fu">list</span>(</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>        <span class="fu">textInput</span>(<span class="st">&#39;participant&#39;</span>, <span class="st">&#39;Participant ID&#39;</span>),</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>        <span class="fu">numericInput</span>(<span class="st">&#39;age&#39;</span>, <span class="st">&#39;Age&#39;</span>, <span class="at">value =</span> <span class="cn">NA</span>, <span class="at">min =</span> <span class="dv">5</span>, <span class="at">max =</span> <span class="dv">100</span>),</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>        <span class="fu">selectInput</span>(<span class="st">&#39;language&#39;</span>, <span class="st">&#39;Preferred language&#39;</span>,</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>                    <span class="at">choices =</span> <span class="fu">c</span>(<span class="st">&#39;&#39;</span>, <span class="st">&#39;English&#39;</span>, <span class="st">&#39;French&#39;</span>, <span class="st">&#39;Spanish&#39;</span>))),</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>    <span class="at">demographics_inputIDs =</span> <span class="fu">c</span>(<span class="st">&#39;participant&#39;</span>, <span class="st">&#39;age&#39;</span>, <span class="st">&#39;language&#39;</span>))</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(df_scored, mo, <span class="at">AnswerFuns =</span> AnswerFuns, <span class="at">shinyGUI =</span> shinyGUI)</span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>res<span class="sc">$</span>demographics</span></code></pre></div>
+</div>
+<div id="passwords-and-session-recovery" class="section level3">
+<h3>Passwords and session recovery</h3>
+<p>A <code>password</code> <code>data.frame</code> restricts access,
+either with a single shared password or with user name and password
+pairs. <code>temp_file</code> saves the session to disk after every
+response so that an interrupted session (e.g., due to a power failure)
+can be resumed by running the same call again.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>shinyGUI <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>    <span class="at">password =</span> <span class="fu">data.frame</span>(<span class="at">user =</span> <span class="fu">c</span>(<span class="st">&#39;alice&#39;</span>, <span class="st">&#39;bob&#39;</span>), <span class="at">password =</span> <span class="fu">c</span>(<span class="st">&#39;1234&#39;</span>, <span class="st">&#39;5678&#39;</span>)),</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>    <span class="at">temp_file =</span> <span class="st">&#39;session_backup.rds&#39;</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(df_scored, mo, <span class="at">criteria =</span> <span class="st">&#39;MI&#39;</span>, <span class="at">AnswerFuns =</span> AnswerFuns, <span class="at">shinyGUI =</span> shinyGUI)</span></code></pre></div>
+</div>
+<div id="translating-the-interface" class="section level3">
+<h3>Translating the interface</h3>
+<p>All fixed text in the interface can be replaced, which makes it
+straightforward to present the test in another language.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>shinyGUI <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">&#39;Évaluation&#39;</span>,</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>    <span class="at">instructions =</span> <span class="fu">c</span>(<span class="st">&#39;Cliquez sur le bouton pour continuer.&#39;</span>, <span class="st">&#39;Suivant&#39;</span>),</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>    <span class="at">begin_message =</span> <span class="st">&#39;Cliquez sur Suivant pour commencer.&#39;</span>,</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>    <span class="at">response_msg =</span> <span class="st">&#39;Veuillez fournir une réponse.&#39;</span>,</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>    <span class="at">itemtimer =</span> <span class="st">&#39;Temps restant : &#39;</span>,</span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>    <span class="at">timemsg =</span> <span class="fu">c</span>(<span class="st">&#39;heure &#39;</span>, <span class="st">&#39;minutes &#39;</span>, <span class="st">&#39;secondes &#39;</span>, <span class="st">&#39;et &#39;</span>),</span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a>    <span class="at">incorrect =</span> <span class="st">&#39;Réponse incorrecte. Veuillez réessayer.&#39;</span>,</span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a>    <span class="at">lastpage =</span> <span class="cf">function</span>(person) <span class="fu">list</span>(<span class="fu">h4</span>(<span class="st">&#39;Merci, vous avez terminé.&#39;</span>)))</span></code></pre></div>
+</div>
+</div>
+<div id="look-and-feel" class="section level2">
+<h2>Look and feel</h2>
+<div id="themes" class="section level3">
+<h3>Themes</h3>
+<p>By default <code>mirtCAT</code> uses its own styling, with a header
+bar, card-style panels, and selectable response rows that also adapt to
+small screens. Alternatives are</p>
+<ul>
+<li><code>theme = &#39;classic&#39;</code>: the plain Bootstrap appearance of
+earlier <code>mirtCAT</code> versions, and</li>
+<li>any theme name from the <code>shinythemes</code> package (e.g.,
+<code>&#39;flatly&#39;</code>, <code>&#39;cerulean&#39;</code>, <code>&#39;united&#39;</code>),
+which must be installed.</li>
+</ul>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(df, <span class="at">shinyGUI =</span> <span class="fu">list</span>(<span class="at">theme =</span> <span class="st">&#39;classic&#39;</span>))</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(df, <span class="at">shinyGUI =</span> <span class="fu">list</span>(<span class="at">theme =</span> <span class="st">&#39;flatly&#39;</span>))</span></code></pre></div>
+</div>
+<div id="custom-css" class="section level3">
+<h3>Custom CSS</h3>
+<p>The <code>css</code> element is a character string of CSS rules
+applied <em>after</em> the default styling, so it can override any part
+of it. The default theme is built on a small set of CSS custom
+properties, so changing the colour scheme only requires redefining these
+variables. The full default stylesheet can be read with
+<code>readLines(system.file(&#39;css&#39;, &#39;mirtCAT.css&#39;, package = &#39;mirtCAT&#39;))</code>.</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>css <span class="ot">&lt;-</span> <span class="st">&#39;</span></span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a><span class="st">.mirtcat-app {</span></span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="st">    --mc-accent: #7a1f3d;        /* header, buttons, and selected options */</span></span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a><span class="st">    --mc-accent-dark: #5c1730;</span></span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a><span class="st">    --mc-accent-soft: #f6e9ee;</span></span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a><span class="st">    --mc-bg: #faf7f8;</span></span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a><span class="st">    font-size: 18px;              /* larger text for accessibility */</span></span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a><span class="st">}</span></span>
+<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a><span class="st">.mirtcat-app .mirtcat-card { max-width: 800px; }</span></span>
+<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a><span class="st">&#39;</span></span>
+<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(df, <span class="at">shinyGUI =</span> <span class="fu">list</span>(<span class="at">css =</span> css))</span></code></pre></div>
+<p>The <code>stem_default_format</code> element changes the
+<code>shiny</code> function used to render the stems (e.g.,
+<code>shinyGUI = list(stem_default_format = shiny::h4)</code> for larger
+stems).</p>
+</div>
+</div>
+<div id="designing-original-graphical-stimuli-dogs" class="section level2">
+<h2>Designing Original Graphical Stimuli (DOGS)</h2>
+<p>When none of the built-in response types fit, a custom input can be
+written as a function of the form <code>function(inputId, df_row)</code>
+returning <code>shiny</code> content that includes an input with the
+given <code>inputId</code>. The function is passed in the
+<code>customTypes</code> list, and items select it by name in the
+<code>Type</code> column. The <code>df_row</code> argument gives access
+to the item’s row of <code>df</code>, so the same function can be reused
+with item-specific content. Each item must use a unique type name, even
+when the same function is recycled.</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="co"># a horizontal visual analogue scale with labelled end points</span></span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>VAS <span class="ot">&lt;-</span> <span class="cf">function</span>(inputId, df_row){</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>    <span class="fu">list</span>(<span class="fu">div</span>(<span class="at">style =</span> <span class="st">&#39;display:flex; justify-content:space-between;&#39;</span>,</span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>             <span class="fu">span</span>(df_row<span class="sc">$</span>Option<span class="fl">.1</span>), <span class="fu">span</span>(df_row<span class="sc">$</span>Option<span class="fl">.2</span>)),</span>
+<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a>         <span class="fu">sliderInput</span>(<span class="at">inputId =</span> inputId, <span class="at">label =</span> <span class="st">&#39;&#39;</span>, <span class="at">min =</span> <span class="dv">0</span>, <span class="at">max =</span> <span class="dv">100</span>, <span class="at">value =</span> <span class="dv">50</span>,</span>
+<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a>                     <span class="at">ticks =</span> <span class="cn">FALSE</span>, <span class="at">width =</span> <span class="st">&#39;100%&#39;</span>))</span>
+<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a>}</span>
+<span id="cb15-8"><a href="#cb15-8" tabindex="-1"></a></span>
+<span id="cb15-9"><a href="#cb15-9" tabindex="-1"></a><span class="co"># a radio-button item with an image placed above the options</span></span>
+<span id="cb15-10"><a href="#cb15-10" tabindex="-1"></a>imageItem <span class="ot">&lt;-</span> <span class="cf">function</span>(inputId, df_row){</span>
+<span id="cb15-11"><a href="#cb15-11" tabindex="-1"></a>    <span class="fu">list</span>(<span class="fu">img</span>(<span class="at">src =</span> df_row<span class="sc">$</span>image, <span class="at">width =</span> <span class="st">&#39;60%&#39;</span>),</span>
+<span id="cb15-12"><a href="#cb15-12" tabindex="-1"></a>         <span class="fu">radioButtons</span>(<span class="at">inputId =</span> inputId, <span class="at">label =</span> <span class="st">&#39;&#39;</span>,</span>
+<span id="cb15-13"><a href="#cb15-13" tabindex="-1"></a>                      <span class="at">choices =</span> <span class="fu">c</span>(<span class="st">&#39;A&#39;</span>, <span class="st">&#39;B&#39;</span>, <span class="st">&#39;C&#39;</span>, <span class="st">&#39;D&#39;</span>), <span class="at">selected =</span> <span class="st">&#39;&#39;</span>))</span>
+<span id="cb15-14"><a href="#cb15-14" tabindex="-1"></a>}</span>
+<span id="cb15-15"><a href="#cb15-15" tabindex="-1"></a></span>
+<span id="cb15-16"><a href="#cb15-16" tabindex="-1"></a>df_dogs <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb15-17"><a href="#cb15-17" tabindex="-1"></a>    <span class="at">Question =</span> <span class="fu">c</span>(<span class="st">&#39;How much pain are you feeling right now?&#39;</span>,</span>
+<span id="cb15-18"><a href="#cb15-18" tabindex="-1"></a>                 <span class="st">&#39;How anxious do you feel right now?&#39;</span>,</span>
+<span id="cb15-19"><a href="#cb15-19" tabindex="-1"></a>                 <span class="st">&#39;Which figure completes the pattern?&#39;</span>),</span>
+<span id="cb15-20"><a href="#cb15-20" tabindex="-1"></a>    <span class="at">Option.1 =</span> <span class="fu">c</span>(<span class="st">&#39;No pain&#39;</span>, <span class="st">&#39;Not at all&#39;</span>, <span class="cn">NA</span>),</span>
+<span id="cb15-21"><a href="#cb15-21" tabindex="-1"></a>    <span class="at">Option.2 =</span> <span class="fu">c</span>(<span class="st">&#39;Worst imaginable&#39;</span>, <span class="st">&#39;Extremely&#39;</span>, <span class="cn">NA</span>),</span>
+<span id="cb15-22"><a href="#cb15-22" tabindex="-1"></a>    <span class="at">image =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="cn">NA</span>, <span class="st">&#39;https://example.org/matrix-item-1.png&#39;</span>),</span>
+<span id="cb15-23"><a href="#cb15-23" tabindex="-1"></a>    <span class="at">Type =</span> <span class="fu">c</span>(<span class="st">&#39;VAS1&#39;</span>, <span class="st">&#39;VAS2&#39;</span>, <span class="st">&#39;Image1&#39;</span>))</span>
+<span id="cb15-24"><a href="#cb15-24" tabindex="-1"></a>customTypes <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">VAS1 =</span> VAS, <span class="at">VAS2 =</span> VAS, <span class="at">Image1 =</span> imageItem)</span>
+<span id="cb15-25"><a href="#cb15-25" tabindex="-1"></a></span>
+<span id="cb15-26"><a href="#cb15-26" tabindex="-1"></a><span class="co"># the functions return ordinary shiny content</span></span>
+<span id="cb15-27"><a href="#cb15-27" tabindex="-1"></a><span class="fu">VAS</span>(<span class="st">&#39;test&#39;</span>, df_dogs[<span class="dv">1</span>, ])[[<span class="dv">1</span>]]</span></code></pre></div>
+<div style="display:flex; justify-content:space-between;">
+<span>No pain</span>
+<span>Worst imaginable</span>
+</div>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(df_dogs, <span class="at">customTypes =</span> customTypes)</span></code></pre></div>
+<p>When such items are to be scored, the raw input returned by the
+custom widget must be mapped to a response category, which is most
+easily done with <code>AnswerFuns</code> or by matching the values to
+the <code>Option.#</code> columns.</p>
+</div>
+<div id="a-completely-custom-layout" class="section level2">
+<h2>A completely custom layout</h2>
+<p>For complete control over the page layout a replacement
+<code>ui</code> function may be supplied in <code>shinyGUI$ui</code>.
+The internal default (<code>mirtCAT:::default_UI</code>) is the best
+starting point, since a custom layout must keep the same output and
+input identifiers (e.g., the <code>&quot;Next&quot;</code> action button and the
+<code>&quot;Main&quot;</code> and <code>&quot;item_stem_html&quot;</code> outputs) for the
+server logic to work.</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="fu">print</span>(mirtCAT<span class="sc">:::</span>default_UI)</span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>myUI <span class="ot">&lt;-</span> <span class="cf">function</span>(){</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>    <span class="fu">fluidPage</span>(</span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>        <span class="fu">titlePanel</span>(<span class="st">&#39;A minimal layout&#39;</span>),</span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>        <span class="fu">htmlOutput</span>(<span class="st">&#39;item_stem_html&#39;</span>),</span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>        <span class="fu">uiOutput</span>(<span class="st">&#39;Main&#39;</span>),</span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>        <span class="fu">actionButton</span>(<span class="st">&#39;Next&#39;</span>, <span class="st">&#39;Next&#39;</span>),</span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a>        <span class="fu">textOutput</span>(<span class="st">&#39;currentTime&#39;</span>), <span class="fu">textOutput</span>(<span class="st">&#39;itemTime&#39;</span>)</span>
+<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a>    )</span>
+<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a>}</span>
+<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(df, <span class="at">shinyGUI =</span> <span class="fu">list</span>(<span class="at">ui =</span> myUI))</span></code></pre></div>
+</div>
+<div id="hosting-the-interface" class="section level2">
+<h2>Hosting the interface</h2>
+<p><code>mirtCAT()</code> runs the interface locally and returns the
+results when the session ends. To serve a test to many respondents over
+the web (e.g., on shinyapps.io or a Shiny Server), the setup and the app
+are separated: <code>mirtCAT_preamble()</code> takes the same arguments
+as <code>mirtCAT()</code> plus a <code>final_fun</code> that is called
+with the results of each completed session (typically to save them), and
+<code>createShinyGUI()</code> returns the <code>shiny</code> app
+object.</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a><span class="co"># app.R</span></span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a><span class="fu">library</span>(mirtCAT)</span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>mo <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">&#39;mo.rds&#39;</span>)</span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">&#39;df.rds&#39;</span>)</span>
+<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a></span>
+<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a>final_fun <span class="ot">&lt;-</span> <span class="cf">function</span>(person){</span>
+<span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a>    file <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(<span class="st">&#39;results/%s.rds&#39;</span>, <span class="fu">format</span>(<span class="fu">Sys.time</span>(), <span class="st">&#39;%Y%m%d-%H%M%OS3&#39;</span>))</span>
+<span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a>    <span class="fu">saveRDS</span>(person, file)</span>
+<span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a>}</span>
+<span id="cb18-10"><a href="#cb18-10" tabindex="-1"></a></span>
+<span id="cb18-11"><a href="#cb18-11" tabindex="-1"></a><span class="fu">mirtCAT_preamble</span>(<span class="at">df =</span> df, <span class="at">mo =</span> mo, <span class="at">criteria =</span> <span class="st">&#39;MI&#39;</span>, <span class="at">final_fun =</span> final_fun,</span>
+<span id="cb18-12"><a href="#cb18-12" tabindex="-1"></a>                 <span class="at">shinyGUI =</span> <span class="fu">list</span>(<span class="at">title =</span> <span class="st">&#39;Numeracy Assessment&#39;</span>))</span>
+<span id="cb18-13"><a href="#cb18-13" tabindex="-1"></a><span class="fu">createShinyGUI</span>(<span class="at">host_server =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<p>For a local test of the same setup, run the app with
+<code>host_server = FALSE</code> and retrieve the results with
+<code>getPerson()</code>.</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a><span class="fu">mirtCAT_preamble</span>(<span class="at">df =</span> df, <span class="at">mo =</span> mo, <span class="at">criteria =</span> <span class="st">&#39;MI&#39;</span>)</span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a><span class="fu">runApp</span>(<span class="fu">createShinyGUI</span>(<span class="at">host_server =</span> <span class="cn">FALSE</span>), <span class="at">port =</span> <span class="dv">8000</span>)</span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a>person <span class="ot">&lt;-</span> <span class="fu">getPerson</span>()</span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a><span class="fu">summary</span>(person)</span></code></pre></div>
+<p>Step-by-step instructions for setting up a personal server and for
+hosting on shinyapps.io are available on the <a href="https://github.com/philchalmers/mirtCAT/wiki">mirtCAT
+wiki</a>.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

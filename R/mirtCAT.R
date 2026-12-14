@@ -167,7 +167,7 @@
 #'   
 #'   Applicable to both unidimensional and multidimensional tests are the
 #'   \code{'KL'} and \code{'KLn'} for point-wise Kullback-Leibler divergence and 
-#'   point-wise Kullback-Leibler with a decreasing delta value (\code{delta*sqrt(n)}, 
+#'   point-wise Kullback-Leibler with a decreasing delta value (\code{delta/sqrt(n)}, 
 #'   where \code{n} is the number of items previous answered), respectively. 
 #'   The \code{delta} criteria is defined in the \code{design} object
 #'   
@@ -330,7 +330,20 @@
 #'     
 #'   \item{\code{sprt_upper}}{a numeric vector indicating upper cut-off value(s) for classification
 #'     above or below some prior threshold using the sequential probability ratio test.
-#'     Default does not use the classification scheme}
+#'     Default does not use the classification scheme. For multidimensional tests \code{sprt_lower}
+#'     and \code{sprt_upper} define the two hypothesized points in the latent trait space
+#'     (each of length 1, which is recycled, or of length \code{nfact}), and the type of
+#'     decision(s) made is controlled by \code{sprt_type}}
+#'
+#'   \item{\code{sprt_type}}{a character string indicating how the SPRT classification
+#'     is applied to multidimensional tests. The default, \code{'composite'}, makes one
+#'     whole-test decision by comparing the likelihood at the two hypothesized points
+#'     defined by \code{sprt_lower} and \code{sprt_upper}. Using \code{'dimension'} instead
+#'     performs a separate SPRT for each dimension, where only the respective dimension is
+#'     set to its \code{sprt_lower} and \code{sprt_upper} values while the remaining
+#'     dimensions are fixed at their current estimates. Decisions for each dimension are
+#'     retained once made, and the session terminates once a decision has been made for
+#'     all dimensions. Has no effect for unidimensional tests}
 #'   
 #'   \item{\code{sprt_alpha}}{a numeric vector indicating the lower-bound error rate 
 #'     to use for SPRT. Default is .05}
@@ -356,7 +369,8 @@
 #'     control method will be implemented. In this method, an item is administered only if it 
 #'     passes a probability simulation experiment; otherwise, it is removed from the item pool.
 #'     Values closer to 1 are more likely to appear in the test, while value closer to 0 are more
-#'     likely to be randomly discarded.}
+#'     likely to be randomly discarded. If all of the remaining items in the pool have been discarded
+#'     then the discarded items are considered again so that the session can continue.}
 #'     
 #'   \item{\code{constraints}}{A named list declaring various item selection constraints for which
 #'     particular item, where each list element is a vector of item numbers. Unless otherwise stated,
@@ -369,7 +383,9 @@
 #'            future CATs. Only one vector of \code{not_scored} elements can be supplied}
 #'          \item{\code{excluded}}{items which should not actually appear in the session 
 #'            (useful when re-testing participants who have already seen some of the items). 
-#'            Only one vector of \code{excluded} elements can be supplied}
+#'            Only one vector of \code{excluded} elements can be supplied. A numeric 
+#'            \code{start_item} may not be an excluded item, though when the default
+#'            \code{start_item = 1} is excluded the first non-excluded item is used instead}
 #'          \item{\code{independent}}{declaring which items should never appear in the same CAT session.
 #'            Use this if, for example, item 1 and item 10 have very similar questions 
 #'            types and therefore should not appear within the same session}
@@ -405,6 +421,15 @@
 #'            invisible()
 #'         }
 #'     }
+#'     
+#'     Additionally, if the function returns a named \code{list} then each element is stored in (or
+#'     replaces the respective element in) the \code{person$state} list. These elements can then
+#'     be accessed in subsequent calls to \code{customNextItem}, \code{customStop}, and
+#'     \code{customUpdateThetas} via \code{extract.mirtCAT(person, 'state')}, and are returned in
+#'     the \code{state} element of the final \code{mirtCAT} object. This is useful
+#'     for storing auxiliary quantities computed while scoring (e.g., posterior classification
+#'     probabilities) so that they need not be recomputed. Returning \code{NULL} or
+#'     \code{invisible()} retains the previous behaviour.
 #'   
 #'   }
 #'   
@@ -420,7 +445,43 @@
 #'     Function must return a single integer value 
 #'     indicating the next item to administer or an \code{NA} value to indicate that the test
 #'     should be terminated. See \code{\link{extract.mirtCAT}} for details on how to extract and manipulate
-#'     various internal elements from the required functional arguments
+#'     various internal elements from the required functional arguments.
+#'     
+#'     Note that the latent trait estimates are updated (using \code{method}, or
+#'     \code{customUpdateThetas} if supplied) after each response and before \code{customNextItem}
+#'     is called; hence, when \code{NA} is returned the final estimates are those based on all
+#'     administered items, and are identical to scoring the same response pattern with
+#'     \code{\link[mirt]{fscores}} using the same \code{method}. Similarly, selecting
+#'     the item with the largest \code{iteminfo(extract.item(mo, i), Theta)} among the items in
+#'     \code{extract.mirtCAT(person, 'items_in_bank')} with
+#'     \code{Theta = extract.mirtCAT(person, 'thetas')} reproduces \code{criteria = 'MI'};
+#'     differences will occur if a different latent trait estimate is used
+#'     (e.g., an EAP estimate when \code{method = 'MAP'}, the default) or if the index of the
+#'     maximum is computed with respect to the remaining items without mapping it back to the
+#'     original item locations
+#'   }
+#'   
+#'   \item{\code{customStop}}{an optional user defined function used to stop the CAT session. Must return
+#'     a single logical value (\code{TRUE/FALSE}) to indicate whether the CAT session should be terminated 
+#'     (\code{TRUE}). This function must be defined with the structure 
+#'     \code{customStop <- function(design, person, test) ...}.
+#'     
+#'     By default this is treated as an additional stopping rule: the session terminates when either
+#'     the internal stopping rules (e.g., \code{max_items}, \code{min_SEM}, \code{delta_thetas},
+#'     \code{max_time}, classification criteria) are satisfied or when \code{customStop} returns \code{TRUE}.
+#'     The function is only evaluated once at least \code{min_items} items have been administered and
+#'     the internal rules have not already terminated the session, and a \code{TRUE} value will not
+#'     terminate the session in the middle of an \code{ordered}/\code{unordered} constraint
+#'     set (unless \code{allow_constrain_breaks = TRUE}).
+#'     Sessions terminated by \code{customStop} are flagged with \code{terminated_early = TRUE}
+#'   }
+#'   
+#'   \item{\code{customStop_only}}{logical; if \code{TRUE} the \code{customStop} function
+#'     replaces all of the internal stopping rules, including \code{min_items}, \code{max_items},
+#'     \code{min_SEM}, and \code{max_time}, and is evaluated after every response. In this case the
+#'     session only terminates when \code{customStop} returns \code{TRUE}, when \code{customNextItem}
+#'     returns \code{NA}, or when all items in the bank have been administered.
+#'     Default is \code{FALSE}
 #'   }
 #'   
 #'   \item{\code{constr_fun}}{(WARNING: supplying this function will disable a number of the heuristic 
@@ -570,10 +631,13 @@
 #'    
 #'    \item{\code{css}}{a character string defining CSS elements to modify the GUI presentation 
 #'      elements. The input string is passed to the argument \code{tags$style(HTML(shinyGUI$css))}
-#'      prior to constructing the user interface}
+#'      prior to constructing the user interface, and is applied after the default mirtCAT styling
+#'      so that any rules supplied here take precedence}
 #'  
 #'    \item{\code{theme}}{a character definition for the \code{shinytheme} package to globally change 
-#'      the GUI theme}
+#'      the GUI theme. When omitted, the default mirtCAT styling is used (see 
+#'      \code{system.file("css", "mirtCAT.css", package = "mirtCAT")}). Use \code{theme = 'classic'} 
+#'      to obtain the plain Bootstrap appearance used in mirtCAT versions prior to 1.15}
 #'      
 #'    \item{\code{choiceNames}}{a list containing the \code{choiceNames} input for each respective item when
 #'      the input is 'radio' or 'checkbox' (see \code{\link[shiny]{radioButtons}}), where each
@@ -627,7 +691,9 @@
 #'       Default is 0}
 #'       
 #'     \item{\code{max_items}}{max number of items to administer before the CAT session begins.
-#'       An input greater than 0 is required to run the preCAT stage}
+#'       An input greater than 0 is required to run the preCAT stage. Note that the \code{min_items}
+#'       and \code{max_items} elements in \code{design} refer to the CAT stage only, and are therefore
+#'       counted in addition to the items administered in the preCAT stage}
 #'     
 #'     \item{\code{criteria}}{selection criteria (see above). Default is 'random'}
 #'     
@@ -650,7 +716,11 @@
 #' @seealso \code{\link{generate_pattern}}, \code{\link{generate.mirt_object}}, 
 #'   \code{\link{extract.mirtCAT}}, \code{\link{findNextItem}}, \code{\link{computeCriteria}}
 #' 
-#' @return Returns a list object of class \code{'Person'} containing the following elements:
+#' @return Returns a list object of class \code{'mirtCAT'} containing the following elements.
+#'  When \code{local_pattern} contains more than one row a \code{list} of such objects
+#'  is returned instead (one per row); a single response pattern (or a GUI session) returns
+#'  the object itself. Hence, when looping over individual simulees use, for example,
+#'  \code{if(inherits(res, 'mirtCAT')) res <- list(res)} to obtain a consistent structure:
 #'   
 #' \describe{
 #'   \item{\code{raw_responses}}{A character vector indicating the raws responses to the respective
@@ -682,6 +752,9 @@
 #'     
 #'   \item{\code{classification}}{A character vector indicating whether the traits could be 
 #'     classified as 'above' or 'below' the desired cutoffs}
+#'     
+#'   \item{\code{state}}{(only included when non-empty) a named list of user-defined elements,
+#'     such as those returned by a \code{customUpdateThetas} function}
 #'     
 #' }
 #' 

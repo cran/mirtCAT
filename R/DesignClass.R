@@ -11,6 +11,7 @@ Design <- setClass(Class = "Design",
                              sprt_lower = 'numeric',
                              sprt_upper = 'numeric',
                              sprt_ab = 'numeric',
+                             sprt_type = 'character',
                              delta_thetas = 'numeric',
                              min_SEM = 'numeric',
                              met_SEM = 'logical',
@@ -40,6 +41,9 @@ Design <- setClass(Class = "Design",
                              constraints = 'list',
                              excluded = 'integer',
                              customNextItem = 'function',
+                             has.customStop = 'logical',
+                             customStop = 'function',
+                             customStop_only = 'logical',
                              test_properties = 'data.frame',
                              person_properties = 'data.frame',
                              Update.thetas = 'function',
@@ -73,7 +77,7 @@ setMethod("initialize", signature(.Object = "Design"),
                                                               mean = test@fscores_args$mean, cov = test@fscores_args$cov,
                                                               QMC=test@fscores_args$QMC, max_theta=test@fscores_args$max_theta,
                                                               custom_den=test@fscores_args$custom_den,
-                                                              start = person$thetas))
+                                                              start = person$thetas, verbose=FALSE))
                               fact_names <- mirt::extract.mirt(test@mo, 'factorNames')
                               if(all(is.finite(tmp[,fact_names, drop=FALSE]))){
                                   person$Update_thetas(tmp[,fact_names, drop=FALSE],
@@ -142,13 +146,12 @@ setMethod("initialize", signature(.Object = "Design"),
               .Object@allow_constrain_breaks <- FALSE
               .Object@sprt_alpha <- .05
               .Object@sprt_beta <- .05
+              .Object@sprt_type <- 'composite'
+              .Object@has.customStop <- FALSE
+              .Object@customStop_only <- FALSE
               if(length(design)){
                   dnames <- names(design)
-                  gnames <- c('min_SEM', 'thetas.start', 'min_items', 'max_items', 'quadpts', 'max_time',
-                              'theta_range', 'weights', 'KL_delta', 'content', 'content_prop',
-                              'classify', 'classify_CI', 'exposure', 'delta_thetas', 'constraints',
-                              'customNextItem', 'test_properties', 'person_properties', 'constr_fun',
-                              'customUpdateThetas', "allow_constrain_breaks", "sprt_lower", "sprt_upper")
+                  gnames <- design_input_names()
                   if(!all(dnames %in% gnames))
                       stop('The following inputs to design are invalid: ',
                            paste0(dnames[!(dnames %in% gnames)], ' '), call.=FALSE)
@@ -158,7 +161,11 @@ setMethod("initialize", signature(.Object = "Design"),
                       if(!mirt:::closeEnough(sum(design$content_prop)-1, -1e-6, 1e-6))
                           stop('content_prop does not sum to 1', call.=FALSE)
                       tmp <- design$content_prop
-                      tmp <- tmp[match(names(table(.Object@content)), names(tmp))]
+                      lvls <- levels(.Object@content)
+                      if(is.null(names(tmp)) || !setequal(names(tmp), lvls) || anyDuplicated(names(tmp)))
+                          stop('content_prop must be a named vector with one element for each unique ',
+                               'value in content: ', paste0(lvls, collapse = ', '), call.=FALSE)
+                      tmp <- tmp[match(lvls, names(tmp))]
                       .Object@content_prop <- tmp
                       tmp[1L:length(tmp)] <- 0
                       .Object@content_prop_empirical <- tmp
@@ -179,7 +186,12 @@ setMethod("initialize", signature(.Object = "Design"),
                       .Object@classify_type <- 'CI'
                       .Object@classify <- design$classify
                   }
-                  if(!is.null(design$sprt_lower)){
+                  if(!is.null(design$sprt_lower) || !is.null(design$sprt_upper)){
+                      if(is.null(design$sprt_lower) || is.null(design$sprt_upper))
+                          stop('sprt_lower and sprt_upper must both be supplied', call.=FALSE)
+                      if(!(length(design$sprt_lower) %in% c(1L, nfact)) ||
+                         !(length(design$sprt_upper) %in% c(1L, nfact)))
+                          stop('sprt_lower and sprt_upper must be of length 1 or nfact', call.=FALSE)
                       .Object@classify_type <- 'SPRT'
                       .Object@sprt_lower <- design$sprt_lower
                       .Object@sprt_upper <- design$sprt_upper
@@ -188,6 +200,12 @@ setMethod("initialize", signature(.Object = "Design"),
                       .Object@sprt_alpha <- design$sprt_alpha
                   if(!is.null(design$sprt_beta))
                       .Object@sprt_beta <- design$sprt_beta
+                  if(!is.null(design$sprt_type)){
+                      if(length(design$sprt_type) != 1L || 
+                         !(design$sprt_type %in% c('composite', 'dimension')))
+                          stop('sprt_type must be either \'composite\' or \'dimension\'', call.=FALSE)
+                      .Object@sprt_type <- design$sprt_type
+                  }
                   if(!is.null(design$constr_fun))
                       .Object@constr_fun <- design$constr_fun
                   if(!is.null(design$max_time))
@@ -228,8 +246,23 @@ setMethod("initialize", signature(.Object = "Design"),
                               c("independent", "unordered", "ordered", "not_scored", "excluded")))
                           stop('Named element in constraints list not supported', call.=FALSE)
                   if(!is.null(design$constraints$excluded)){
-                      .Object@excluded <- design$constraints$excluded
+                      .Object@excluded <- as.integer(design$constraints$excluded)
                       design$constraints$excluded <- NULL
+                      # excluded items can never be administered, so the bank is smaller
+                      .Object@max_items <- min(.Object@max_items,
+                                               nitems - length(unique(.Object@excluded)))
+                      # a numeric start_item can not be an excluded item. The default
+                      # (start_item = 1) moves to the first item that is not excluded
+                      is_excluded <- !is.nan(start_item) & start_item %in% .Object@excluded
+                      if(any(is_excluded)){
+                          if(!all(start_item[is_excluded] == 1L))
+                              stop('start_item can not be an item in constraints$excluded',
+                                   call.=FALSE)
+                          available <- setdiff(seq_len(nitems), .Object@excluded)
+                          if(!length(available))
+                              stop('All items have been excluded', call.=FALSE)
+                          .Object@start_item[is_excluded] <- as.integer(min(available))
+                      }
                   }
                   if(!is.null(design$constraints)){
                       if(any(names(design$constraints) == 'not_scored')){
@@ -259,6 +292,18 @@ setMethod("initialize", signature(.Object = "Design"),
                       .Object@customNextItem <- design$customNextItem
                       .Object@CAT_criteria <- 'custom'
                       .Object@criteria <- 'custom'
+                  }
+                  if(!is.null(design[["customStop"]])){
+                      .Object@has.customStop <- TRUE
+                      .Object@customStop <- design[["customStop"]]
+                  }
+                  if(!is.null(design$customStop_only)){
+                      if(!is.logical(design$customStop_only) || length(design$customStop_only) != 1L ||
+                         is.na(design$customStop_only))
+                          stop('customStop_only must be a single logical value', call.=FALSE)
+                      if(design$customStop_only && is.null(design[["customStop"]]))
+                          stop('customStop_only = TRUE requires a customStop function', call.=FALSE)
+                      .Object@customStop_only <- design$customStop_only
                   }
               }
               .Object@sprt_ab <- c(log(.Object@sprt_beta/(1 - .Object@sprt_alpha)), 
@@ -295,7 +340,6 @@ setMethod("initialize", signature(.Object = "Design"),
                   .Object@method <- .Object@preCAT_method
                   .Object@stage <- 1L
               }
-              .Object@min_items <- .Object@min_items + .Object@preCAT_min_items
               .Object
           }
 )
@@ -311,15 +355,53 @@ setMethod("Update.stop_now", signature(.Object = "Design"),
                       diff[is.na(diff)] <- Inf
                       if(.Object@classify_type != 'none'){
                           if(.Object@classify_type == 'SPRT'){
-                              LL0 <- personLogLik(person=person, test=test, Theta=.Object@sprt_lower)
-                              LL1 <- personLogLik(person=person, test=test, Theta=.Object@sprt_upper)
-                              LL_diff <- LL1 - LL0
-                              if(LL_diff < .Object@sprt_ab[1L] || LL_diff > .Object@sprt_ab[2L]){
-                                  .Object@stop_now <- TRUE
-                                  .Object@met_classify <- TRUE
-                                  decision <- ifelse(LL_diff < .Object@sprt_ab[1L], 'below cutoff', 'no decision')
-                                  decision <- ifelse(LL_diff > .Object@sprt_ab[2L], 'above cutoff', decision)
+                              if(.Object@sprt_type == 'dimension' && test@nfact > 1L){
+                                  # separate SPRT for each dimension, varying only that dimension
+                                  # while the remaining dimensions are fixed at their current
+                                  # estimates. Decisions are retained once made
+                                  lower <- rep_len(.Object@sprt_lower, test@nfact)
+                                  upper <- rep_len(.Object@sprt_upper, test@nfact)
+                                  decision <- person$classify_decision
+                                  for(d in which(!.Object@met_classify)){
+                                      Theta0 <- Theta1 <- matrix(person$thetas, 1L, test@nfact)
+                                      Theta0[1L, d] <- lower[d]
+                                      Theta1[1L, d] <- upper[d]
+                                      LL_diff <- 
+                                          personLogLik(person=person, test=test, Theta=Theta1,
+                                                       not_scored=.Object@items_not_scored) - 
+                                          personLogLik(person=person, test=test, Theta=Theta0,
+                                                       not_scored=.Object@items_not_scored)
+                                      if(.Object@stage > 1L && LL_diff < .Object@sprt_ab[1L]){
+                                          .Object@met_classify[d] <- TRUE
+                                          decision[d] <- 'below cutoff'
+                                      } else if(.Object@stage > 1L && LL_diff > .Object@sprt_ab[2L]){
+                                          .Object@met_classify[d] <- TRUE
+                                          decision[d] <- 'above cutoff'
+                                      }
+                                  }
                                   person$classify_decision <- decision
+                                  if(all(.Object@met_classify)){
+                                      .Object@stop_now <- TRUE
+                                      person$terminated_early <- TRUE
+                                  }
+                              } else {
+                                  # hypothesized points in the (possibly multidimensional) theta space
+                                  LL0 <- personLogLik(person=person, test=test, 
+                                                      Theta=matrix(.Object@sprt_lower, 1L, test@nfact),
+                                                      not_scored=.Object@items_not_scored)
+                                  LL1 <- personLogLik(person=person, test=test, 
+                                                      Theta=matrix(.Object@sprt_upper, 1L, test@nfact),
+                                                      not_scored=.Object@items_not_scored)
+                                  LL_diff <- LL1 - LL0
+                                  if(.Object@stage > 1L &&
+                                     (LL_diff < .Object@sprt_ab[1L] || LL_diff > .Object@sprt_ab[2L])){
+                                      .Object@stop_now <- TRUE
+                                      .Object@met_classify <- TRUE
+                                      decision <- ifelse(LL_diff < .Object@sprt_ab[1L], 'below cutoff', 'no decision')
+                                      decision <- ifelse(LL_diff > .Object@sprt_ab[2L], 'above cutoff', decision)
+                                      person$classify_decision <- decision
+                                      person$terminated_early <- TRUE
+                                  }
                               }
                           } else if(.Object@classify_type == 'CI'){
                               z <- -abs(person$thetas - .Object@classify) / diff
@@ -331,37 +413,55 @@ setMethod("Update.stop_now", signature(.Object = "Design"),
                                   direction[!sig] <- 'no decision'
                                   .Object@stop_now <- TRUE
                                   person$classify_decision <- as.character(direction)
+                                  person$terminated_early <- TRUE
                               }
                           }
                       } else {
                           .Object@met_SEM <- diff < .Object@min_SEM
-                          if(.Object@stage > 1L && !any(is.nan(diff)) && all(.Object@met_SEM)) 
+                          if(.Object@stage > 1L && !any(is.nan(diff)) && all(.Object@met_SEM)){ 
                               .Object@stop_now <- TRUE
+                              person$terminated_early <- TRUE
+                          }
                       }
                       diff2 <- abs(person$thetas_history[nrow(person$thetas_history),] - 
                                        person$thetas_history[nrow(person$thetas_history)-1L,])
                       .Object@met_delta_thetas <- as.vector(diff2 < .Object@delta_thetas)
-                      if(.Object@stage > 1L && all(.Object@met_delta_thetas)) 
+                      # the estimates are not updated after a not_scored item, so the
+                      # (zero) change in theta is not informative
+                      if(last_item(person$items_answered) %in% .Object@items_not_scored)
+                          .Object@met_delta_thetas[] <- FALSE
+                      if(.Object@stage > 1L && all(.Object@met_delta_thetas)){
                           .Object@stop_now <- TRUE
+                          person$terminated_early <- TRUE
+                      }
                   }
               }
-              if(.Object@stage > 1L && nanswered == .Object@max_items) 
+              if(.Object@stage > 1L && nanswered >= .Object@max_items) 
                   .Object@stop_now <- TRUE
               if(.Object@max_time <= sum(person$item_time)) .Object@stop_now <- TRUE
+              # customStop as an additional stopping rule (default)
+              if(.Object@has.customStop && !.Object@customStop_only &&
+                 nanswered >= .Object@min_items && !.Object@stop_now){
+                  if(callCustomStop(.Object, person=person, test=test)){
+                      .Object@stop_now <- TRUE
+                      person$terminated_early <- TRUE
+                  }
+              }
               # don't stop if in the middle of an (un)order constraint
               if(!.Object@allow_constrain_breaks){
                   last_item_loc <- max(which(!is.na(person$items_answered)))
                   last_item <- person$items_answered[last_item_loc]
-                  insset <- if(length(.Object@constraints))
-                      any(sapply(.Object@constraints, function(x) any(x %in% last_item))) 
-                      else FALSE
-                  if(insset && any(names(.Object@constraints) == 'ordered')){ # works for unordered too
-                      initem <- which(sapply(.Object@constraints, function(x) any(x %in% last_item)))
-                      len <- length(.Object@constraints[[initem]])
-                      if(.Object@constraints[[initem]][len] != last_item)
+                  # only (un)ordered sets matter here; unordered sets are stored as 'ordered'
+                  ordered_sets <- .Object@constraints[names(.Object@constraints) == 'ordered']
+                  for(set in ordered_sets){
+                      if(any(set == last_item) && set[length(set)] != last_item)
                           .Object@stop_now <- FALSE
                   }
               }
+              # customStop as the only stopping rule (stop regardless once the item bank is exhausted)
+              if(.Object@has.customStop && .Object@customStop_only)
+                  .Object@stop_now <- callCustomStop(.Object, person=person, test=test) ||
+                      nanswered >= test@length - length(unique(.Object@excluded))
               .Object
           }
 )
@@ -382,7 +482,8 @@ setMethod("Next.stage", signature(.Object = "Design"),
                               .Object@criteria <- .Object@CAT_criteria
                               .Object@method <- .Object@CAT_method
                               .Object@min_items <- .Object@min_items + item
-                              .Object@max_items <- min(c(.Object@max_items + item, test@length))
+                              .Object@max_items <- min(c(.Object@max_items + item,
+                                                         test@length - length(unique(.Object@excluded))))
                               .Object@stage <- 2L
                               return(.Object)
                           }
@@ -391,7 +492,8 @@ setMethod("Next.stage", signature(.Object = "Design"),
                           .Object@criteria <- .Object@CAT_criteria
                           .Object@method <- .Object@CAT_method
                           .Object@min_items <- .Object@min_items + item
-                          .Object@max_items <- min(c(.Object@max_items + item, test@length))
+                          .Object@max_items <- min(c(.Object@max_items + item,
+                                                         test@length - length(unique(.Object@excluded))))
                           .Object@stage <- 2L
                           return(.Object)
                       }
@@ -400,3 +502,11 @@ setMethod("Next.stage", signature(.Object = "Design"),
         .Object
         }
 )
+
+
+callCustomStop <- function(design, person, test){
+    ret <- design@customStop(person=person, design=design, test=test)
+    if(!is.logical(ret) || length(ret) != 1L || is.na(ret))
+        stop('customStop() must return a single TRUE or FALSE value', call.=FALSE)
+    ret
+}

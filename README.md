@@ -1,4 +1,4 @@
-[![](http://cranlogs.r-pkg.org/badges/grand-total/mirtCAT)](https://CRAN.R-project.org/package=mirtCAT)
+[![](http://www.r-pkg.org/badges/version/mirtCAT)](https://www.r-pkg.org:443/pkg/mirtCAT) [![](http://cranlogs.r-pkg.org/badges/grand-total/mirtCAT)](https://CRAN.R-project.org/package=mirtCAT)
 
 # mirtCAT
 
@@ -17,7 +17,8 @@ computerized adaptive tests using item response theory methodology.
 
 Various examples and worked help files have been compiled using the `knitr` package to generate
 HTML output, and are available on the [wiki](https://github.com/philchalmers/mirtCAT/wiki).
-User contributions are welcome!
+User contributions are welcome! Step-by-step tutorials and the package documentation can be
+found on the associated [github.io/mirtCAT](https://philchalmers.github.io/mirtCAT/) location.
 
 ![Math](vignettes/04-Math_stem_Question.jpg)
 ![Table](vignettes/05-Table_stem_question.jpg)

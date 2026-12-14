@@ -60,13 +60,15 @@ summary.mirtCAT <- function(object, sort = TRUE, ...){
     scored_responses <- object$scored_responses[pick]
     ret <- list(login_name=object$login_name,
                 final_estimates=person,
+                terminated_early=object$terminated_early,
                 raw_responses=raw_responses,
                 scored_responses=scored_responses,
                 items_answered=object$items_answered,
                 thetas_history=object$thetas_history, 
                 thetas_SE_history=object$thetas_SE_history,
                 demographics=object$demographics)
-    if(object$GUI) ret$terminated_sucessfully <- object$terminated_sucessfully
+    if(object$GUI) ret$GUI_terminated_sucessfully <- 
+        object$GUI_terminated_sucessfully
     if(!is.null(object$true_thetas)) ret$true_thetas <- object$true_thetas
     if(!length(object$login_name)) ret$login_name <- NULL
     if(is.null(person)) ret$final_estimates <- NULL

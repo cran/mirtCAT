@@ -28,6 +28,8 @@
 #'   \item{\code{item_time}}{of the same form as \code{items_answered}, pertaining to the amount of time it took the 
 #'     participant to response to the item}
 #'   \item{\code{demographics}}{a data.frame containing the (optional) prior survey information from the GUI interface}
+#'   \item{\code{state}}{a named list of user-defined objects, such as the extra elements returned
+#'     by a \code{customUpdateThetas} function (see \code{\link{mirtCAT}}). Empty by default}
 #'   \item{\code{clientData}}{a list of useful information from shiny's \code{session$clientData}}
 #' }
 #' 
@@ -172,14 +174,15 @@ extract.mirtCAT <- function(x, what){
                raw_responses = x$raw_responses,
                responses = x$responses,
                items_answered = x$items_answered,
-               items_in_bank = which(is.na(x$responses)[x$valid_item]),
+               items_in_bank = which(is.na(x$responses) & x$valid_item),
                thetas = x$thetas,
                thetas_history = x$thetas_history[1L:nrow(x$thetas_history), , drop=FALSE],
                thetas_SE = x$thetas_SE_history[nrow(x$thetas_SE_history), , drop=FALSE],
                thetas_SE_history = x$thetas_SE_history[1L:nrow(x$thetas_SE_history), , drop=FALSE],
                item_time = x$item_time,
                demographics = x$demographics,
-               clientData = x$clientData)
+               clientData = x$clientData,
+               state = x$state)
     } else if(cls == 'Test'){
         switch(what, mo = x@mo)
     } else if(cls == 'Design'){
@@ -191,7 +194,8 @@ extract.mirtCAT <- function(x, what){
                content = x@content,
                max_time = x@max_time,
                met_SEM = x@met_SEM,
-               met_delta_theta = x@met_delta_theta,
+               met_delta_thetas = x@met_delta_thetas,
+               met_delta_theta = x@met_delta_thetas,
                met_classify = x@met_classify,
                test_properties = x@test_properties,
                person_properties = x@person_properties)

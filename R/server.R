@@ -16,8 +16,8 @@ server <- function(input, output, session) {
         printDebug("onSessionEnded")
         if(!.MCE[[sessionName]]$design@stop_now){
             message('WARNING: mirtCAT GUI session unexpectedly terminated early')
-            .MCE[[sessionName]]$person$terminated_sucessfully <- FALSE
-        } else .MCE[[sessionName]]$person$terminated_sucessfully <- TRUE
+            .MCE[[sessionName]]$person$GUI_terminated_sucessfully <- FALSE
+        } else .MCE[[sessionName]]$person$GUI_terminated_sucessfully <- TRUE
         .MCE[['COMPLETED']] <- .MCE[[sessionName]]
         .MCE[['COMPLETED']]$person <- deepCopyPerson(.MCE[[sessionName]]$person) 
         .MCE[[sessionName]] <- NULL
@@ -32,7 +32,7 @@ server <- function(input, output, session) {
     output$currentTime <- renderText({
         printDebug("currentTime", 3)
         invalidateLater(1000, session)
-        if(.MCE[[sessionName]]$person$terminated_sucessfully)
+        if(.MCE[[sessionName]]$person$GUI_terminated_sucessfully)
             return(NULL)
         delta_time <- as.integer(Sys.time() - .MCE[[sessionName]]$initial_start_time)
         delta_msg <- .MCE[[sessionName]]$shinyGUI$timemsg
@@ -50,7 +50,7 @@ server <- function(input, output, session) {
     output$itemTime <- renderText({
         printDebug("itemTime", 3)
         invalidateLater(200, session)
-        if(.MCE[[sessionName]]$person$terminated_sucessfully || .MCE[[sessionName]]$STOP)
+        if(.MCE[[sessionName]]$person$GUI_terminated_sucessfully || .MCE[[sessionName]]$STOP)
             return(NULL)
         item <- .MCE[[sessionName]]$item
         delta_msg <- .MCE[[sessionName]]$shinyGUI$timemsg
@@ -109,12 +109,12 @@ server <- function(input, output, session) {
                     if(nrow(.MCE[[sessionName]]$shinyGUI$password) > 1L)
                         return(list(textInput("UsErNaMe", label = "Login Name:"),
                                     passwordInput("PaSsWoRd", 'Password:'),
-                                    HTML(paste0("<p style='color:red;'> <em>", 
+                                    HTML(paste0("<p class='mirtcat-alert' style='color:red;'> <em>", 
                                                 sprintf(.MCE[[sessionName]]$shinyGUI$failpass,
                                                         attempts_remaining)), "</em> </p>")))
                     else {
                         return(list(passwordInput("PaSsWoRd", 'Password:'),
-                                    HTML(paste0("<p style='color:red;'> <em>", 
+                                    HTML(paste0("<p class='mirtcat-alert' style='color:red;'> <em>", 
                                                 sprintf(.MCE[[sessionName]]$shinyGUI$failpass,
                                                         attempts_remaining)), "</em> </p>")))
                     }
@@ -164,10 +164,16 @@ server <- function(input, output, session) {
         if(.MCE[[sessionName]]$resume_file){
             .MCE[[sessionName]]$prevClick <- -999L
             .MCE[[sessionName]]$resume_file <- FALSE
-            item <- max(which(!is.na(.MCE[[sessionName]]$person$items_answered)))
-            stemOutput <- stemContent(item, sessionName=sessionName)
-            return(list(stemOutput,.MCE[[sessionName]]$shinyGUI$df$Rendered_Question[[item]], 
-                        .MCE[[sessionName]]$shinyGUI$questions[[item]]))
+            # resume at the last administered item index (not its sequential position,
+            # which differs from the item index in adaptive designs; see #58)
+            item <- last_item(.MCE[[sessionName]]$person$items_answered)
+            if(item > 0L){
+                .MCE[[sessionName]]$item <- item
+                .MCE[[sessionName]]$item_start_time <- Sys.time()
+                stemOutput <- stemContent(item, sessionName=sessionName)
+                return(list(stemOutput,.MCE[[sessionName]]$shinyGUI$df$Rendered_Question[[item]], 
+                            .MCE[[sessionName]]$shinyGUI$questions[[item]]))
+            }
         }
         
         itemclick <- sum(!is.na(.MCE[[sessionName]]$person$items_answered))
@@ -179,7 +185,7 @@ server <- function(input, output, session) {
         
         # run survey
         printDebug("Response block")
-        outmessage <- HTML(paste0("<p style='color:red;'> <em>", 
+        outmessage <- HTML(paste0("<p class='mirtcat-alert' style='color:red;'> <em>", 
                                   .MCE[[sessionName]]$shinyGUI$response_msg, "</em> </p>"))
         if(click > 2L && !.MCE[[sessionName]]$design@stop_now && !.MCE[[sessionName]]$STOP){
             if(itemclick >= 1L){
@@ -201,7 +207,7 @@ server <- function(input, output, session) {
                         else ip <- c(ip, input[[paste0(name, "_", opt)]])
                     }
                     if(length(ip) != length(unique(ip))){
-                        outmessage <- HTML("<p style='color:red;'><em>Please provide unique rankings for each response.</em></p>")
+                        outmessage <- HTML("<p class='mirtcat-alert' style='color:red;'><em>Please provide unique rankings for each response.</em></p>")
                         ip <- NULL
                     } 
                 }
@@ -233,7 +239,7 @@ server <- function(input, output, session) {
                     if(!is.null(.MCE[[sessionName]]$shinyGUI$df$Mastery)){
                         mastery <- as.logical(.MCE[[sessionName]]$shinyGUI$df$Mastery[pick])
                         if(isTRUE(mastery) && .MCE[[sessionName]]$person$responses[pick] == 0L){
-                            outmessage <- HTML(paste0("<p style='color:red;'><em>",.MCE[[sessionName]]$shinyGUI$incorrect,"</em></p>"))
+                            outmessage <- HTML(paste0("<p class='mirtcat-alert' style='color:red;'><em>",.MCE[[sessionName]]$shinyGUI$incorrect,"</em></p>"))
                             .MCE[[sessionName]]$shift_back <- .MCE[[sessionName]]$shift_back + 1L
                             .MCE[[sessionName]]$invalid_count <- .MCE[[sessionName]]$invalid_count + 1L
                             tmp <- lapply(.MCE[[sessionName]]$shinyGUI$df, function(x, pick) x[pick], pick=pick)
@@ -251,7 +257,7 @@ server <- function(input, output, session) {
                     }
                     
                     #update Thetas
-                    .MCE[[sessionName]]$design@Update.thetas(design=.MCE[[sessionName]]$design, 
+                    updateThetas(design=.MCE[[sessionName]]$design, 
                                                              person=.MCE[[sessionName]]$person, test=.MCE[[sessionName]]$test)
                     .MCE[[sessionName]]$person$Update.info_mats(design=.MCE[[sessionName]]$design, test=.MCE[[sessionName]]$test)
                     if(.MCE[[sessionName]]$shinyGUI$temp_file != '')
@@ -289,7 +295,7 @@ server <- function(input, output, session) {
                         if(.MCE[[sessionName]]$test@has_answers[pick])
                             .MCE[[sessionName]]$person$responses[pick] <- 0L
                         #update Thetas (same as above)
-                        .MCE[[sessionName]]$design@Update.thetas(design=.MCE[[sessionName]]$design, 
+                        updateThetas(design=.MCE[[sessionName]]$design, 
                                                                  person=.MCE[[sessionName]]$person, test=.MCE[[sessionName]]$test)
                         .MCE[[sessionName]]$person$Update.info_mats(design=.MCE[[sessionName]]$design, test=.MCE[[sessionName]]$test)
                         if(.MCE[[sessionName]]$shinyGUI$temp_file != '')

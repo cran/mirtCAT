@@ -23,12 +23,12 @@ run_local <- function(responses, nfact, start_item, nitems, thetas.start_in,
                 person$responses[pick] <- as.integer(ip == test@item_answers[[pick]])
             
             #update Thetas
-            design@Update.thetas(design=design, person=person, test=test)
+            updateThetas(design=design, person=person, test=test)
             person$Update.info_mats(design=design, test=test)
             design <- Update.stop_now(design, person=person, test=test)
             if(design@stop_now) break
             
-            design <- Next.stage(design, person=person, test=test, item=i)
+            design <- Next.stage(design, person=person, test=test, item=i-1L)
             
             item <- findNextCATItem(person=person, test=test, design=design)
             if(is.na(item)){

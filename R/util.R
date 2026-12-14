@@ -39,7 +39,7 @@ FI <- function(mirt_item, Theta){
 
 getAcovs <- function(possible_patterns, thetas, method, test, design){
     ret <- fscores(test@mo, return.acov = TRUE, 
-                   method = method, response.pattern = possible_patterns, mirtCAT=TRUE,
+                   method = method, response.pattern = possible_patterns, mirtCAT=TRUE, verbose=FALSE,
                    rotate = test@fscores_args$rotate, theta_lim = test@fscores_args$theta_lim,
                    mean = test@fscores_args$mean, cov = test@fscores_args$cov, 
                    MI = test@fscores_args$MI, quadpts = test@quadpts, 
@@ -298,7 +298,7 @@ last_item <- function(items_answered){
 
 # TODO this can be modified to accept other info (as well as 'start')
 possible_pattern_thetas <- function(possible_patterns, test, method = 'EAP'){
-    suppressWarnings(tmp <- fscores(test@mo, method = method, 
+    suppressWarnings(tmp <- fscores(test@mo, method = method, verbose=FALSE,
                                     response.pattern = possible_patterns, theta_lim = test@fscores_args$theta_lim, 
                                     MI = test@fscores_args$MI, quadpts = test@quadpts, 
                                     mean = test@fscores_args$mean, cov = test@fscores_args$cov, 
@@ -353,6 +353,22 @@ verifyPassword <- function(input, password, sessionName){
     verified
 }
 
+# call design@Update.thetas() and retain any extra named list elements returned by
+# a customUpdateThetas() definition in person$state for later use
+updateThetas <- function(design, person, test){
+    ret <- design@Update.thetas(design=design, person=person, test=test)
+    if(is.list(ret) && !is.data.frame(ret) && length(ret)){
+        nms <- names(ret)
+        if(is.null(nms) || any(is.na(nms) | nms == ''))
+            stop('customUpdateThetas() must return a named list when returning extra elements',
+                 call.=FALSE)
+        state <- person$state
+        state[nms] <- ret
+        person$state <- state
+    }
+    invisible()
+}
+
 deepCopyPerson <- function(ref){
     copy <- ref$copy()
     copy
@@ -377,13 +393,38 @@ printDebug <- function(msg, level = 1){
     invisible(NULL)
 }
 
-personLogLik <- function(person, test, Theta){
+personLogLik <- function(person, test, Theta, not_scored = integer(0L)){
     Theta <- as.matrix(Theta)
     pick1 <- na.omit(person$items_answered)
+    pick1 <- pick1[!(pick1 %in% not_scored) & !is.na(person$responses[pick1])]
+    if(!length(pick1)) return(numeric(nrow(Theta)))
     pars <- test@mo@ParObjects$pars[c(pick1, test@length + 1)]
     itemloc <- c(0, cumsum(test@mo@Data$K[pick1])) + 1L
     ll <- log(mirt:::computeItemtrace(pars=pars, Theta=Theta, itemloc = itemloc, CUSTOM.IND=list()))
     pick2 <- itemloc[-length(itemloc)] + person$responses[pick1]
     LL <- rowSums(ll[ ,pick2, drop=FALSE])
     LL
+}
+
+# valid names for the design list input
+design_input_names <- function()
+    c('min_SEM', 'thetas.start', 'min_items', 'max_items', 'quadpts', 'max_time',
+      'theta_range', 'weights', 'KL_delta', 'content', 'content_prop',
+      'classify', 'classify_CI', 'exposure', 'delta_thetas', 'constraints',
+      'customNextItem', 'customStop', 'customStop_only', 'test_properties',
+      'person_properties', 'constr_fun', 'customUpdateThetas',
+      'allow_constrain_breaks', 'sprt_lower', 'sprt_upper', 'sprt_alpha',
+      'sprt_beta', 'sprt_type')
+
+# catch design elements that were accidentally passed to mirtCAT(...) rather
+# than within design = list(...), which would otherwise be silently ignored (#59)
+check_dots_design <- function(...){
+    nms <- names(list(...))
+    if(is.null(nms)) return(invisible(NULL))
+    bad <- nms[nms %in% design_input_names()]
+    if(length(bad))
+        stop('The following inputs must be supplied within design = list(...), ',
+             'not as arguments to mirtCAT(): ', paste0(bad, collapse=', '),
+             '. E.g., design = list(', bad[1L], ' = ...)', call.=FALSE)
+    invisible(NULL)
 }

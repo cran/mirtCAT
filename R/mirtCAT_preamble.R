@@ -50,6 +50,7 @@ mirtCAT_preamble_internal <-
              final_fun = NULL, ...)
     {
         sessionName <- 'MASTER'
+        check_dots_design(...)
         if(!is.null(.MCE$currentSessionName)) .MCE$currentSessionName <- NULL
         is_adaptive <- !is.null(mo)
         Names <- if(!is.null(mo)) colnames(mo@Data$data) else NULL
@@ -253,6 +254,7 @@ mirtCAT_post_internal <- function(person, design, has_answers = FALSE, GUI = FAL
                         as.integer(person[[i]]$responses + .MCE[['MASTER']]$mirt_mins) 
                     else rep(NA, length(person[[i]]$raw_responses)),
                     items_answered=person[[i]]$items_answered,
+                    terminated_early=person[[i]]$terminated_early,
                     thetas=person[[i]]$thetas,
                     SE_thetas=person[[i]]$thetas_SE_history[nrow(person[[i]]$thetas_SE_history), 
                                                             ,drop=FALSE],
@@ -260,9 +262,11 @@ mirtCAT_post_internal <- function(person, design, has_answers = FALSE, GUI = FAL
                     thetas_SE_history=person[[i]]$thetas_SE_history,
                     item_time=person[[i]]$item_time,
                     demographics=person[[i]]$demographics,
-                    terminated_sucessfully=person[[i]]$terminated_sucessfully,
+                    GUI_terminated_sucessfully=person[[i]]$GUI_terminated_sucessfully,
                     GUI=GUI,
                     clientData = if(GUI) person[[i]]$clientData)
+        if(length(person[[i]]$state))
+            ret$state <- person[[i]]$state
         if(length(person[[i]]$true_thetas))
             ret$true_thetas <- person[[i]]$true_thetas
         if(design@classify_type == 'CI'){

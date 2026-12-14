@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>5. Content balancing, exposure control, and constraints</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">5. Content balancing, exposure control, and
+constraints</h1>
+
+
+
+<p>A purely information-driven CAT has two practical problems: the
+content of each test is left to chance, and the most discriminating
+items are seen by nearly everyone. This tutorial covers the tools
+<code>mirtCAT</code> provides for controlling <em>what</em> is
+administered:</p>
+<ul>
+<li>content balancing (<code>design$content</code>,
+<code>design$content_prop</code>),</li>
+<li>item exposure control (<code>design$exposure</code>),</li>
+<li>heuristic item constraints (<code>design$constraints</code>),
+and</li>
+<li>optimal test assembly and shadow testing via integer programming
+(<code>design$constr_fun</code>).</li>
+</ul>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(mirtCAT)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">99</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>nitems <span class="ot">&lt;-</span> <span class="dv">90</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>pars <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">a1 =</span> <span class="fu">rlnorm</span>(nitems, .<span class="dv">2</span>, .<span class="dv">3</span>), <span class="at">d =</span> <span class="fu">rnorm</span>(nitems, <span class="dv">0</span>, <span class="fl">1.25</span>))</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>mo <span class="ot">&lt;-</span> <span class="fu">generate.mirt_object</span>(pars, <span class="at">itemtype =</span> <span class="st">&#39;2PL&#39;</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>N <span class="ot">&lt;-</span> <span class="dv">50</span></span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>Theta <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(N))</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>pats <span class="ot">&lt;-</span> <span class="fu">generate_pattern</span>(mo, <span class="at">Theta =</span> Theta)</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="co"># exposure rates from a list of results</span></span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>exposure_rates <span class="ot">&lt;-</span> <span class="cf">function</span>(res)</span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>    <span class="fu">tabulate</span>(<span class="fu">unlist</span>(<span class="fu">lapply</span>(res, <span class="cf">function</span>(x) x<span class="sc">$</span>items_answered)), <span class="at">nbins =</span> nitems) <span class="sc">/</span> <span class="fu">length</span>(res)</span></code></pre></div>
+<div id="content-balancing" class="section level2">
+<h2>Content balancing</h2>
+<p>Suppose the bank contains items from three content areas, and each
+test should contain roughly 50% algebra, 30% geometry, and 20%
+statistics items. The <code>content</code> vector assigns a label to
+each item, and <code>content_prop</code> gives the target proportions
+(which must sum to 1). At each step the next item is chosen from the
+content area currently furthest below its target, using the selection
+criterion within that area.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>content <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">&#39;algebra&#39;</span>, <span class="st">&#39;geometry&#39;</span>, <span class="st">&#39;statistics&#39;</span>), <span class="at">each =</span> nitems <span class="sc">/</span> <span class="dv">3</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>content_prop <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">algebra =</span> <span class="fl">0.5</span>, <span class="at">geometry =</span> <span class="fl">0.3</span>, <span class="at">statistics =</span> <span class="fl">0.2</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>res_cb <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(<span class="at">mo =</span> mo, <span class="at">local_pattern =</span> pats, <span class="at">criteria =</span> <span class="st">&#39;MI&#39;</span>, <span class="at">start_item =</span> <span class="st">&#39;MI&#39;</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>                  <span class="at">design =</span> <span class="fu">list</span>(<span class="at">min_items =</span> <span class="dv">20</span>, <span class="at">max_items =</span> <span class="dv">20</span>, <span class="at">content =</span> content,</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>                                <span class="at">content_prop =</span> content_prop),</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>                  <span class="at">progress =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co"># content distribution of the first simulee&#39;s test</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="fu">table</span>(content[res_cb[[<span class="dv">1</span>]]<span class="sc">$</span>items_answered])</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co">#&gt;    algebra   geometry statistics </span></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt;         10          6          4</span></span></code></pre></div>
+<p>Without content balancing the composition simply follows the
+information in the bank.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>res_nocb <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(<span class="at">mo =</span> mo, <span class="at">local_pattern =</span> pats, <span class="at">criteria =</span> <span class="st">&#39;MI&#39;</span>, <span class="at">start_item =</span> <span class="st">&#39;MI&#39;</span>,</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>                    <span class="at">design =</span> <span class="fu">list</span>(<span class="at">min_items =</span> <span class="dv">20</span>, <span class="at">max_items =</span> <span class="dv">20</span>), <span class="at">progress =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>prop <span class="ot">&lt;-</span> <span class="cf">function</span>(res) <span class="fu">prop.table</span>(<span class="fu">table</span>(<span class="fu">factor</span>(content[<span class="fu">unlist</span>(<span class="fu">lapply</span>(res,</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>                          <span class="cf">function</span>(x) x<span class="sc">$</span>items_answered))], <span class="at">levels =</span> <span class="fu">names</span>(content_prop))))</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">balanced =</span> <span class="fu">prop</span>(res_cb), <span class="at">unbalanced =</span> <span class="fu">prop</span>(res_nocb))</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt;            algebra geometry statistics</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; balanced     0.500    0.300      0.200</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; unbalanced   0.323    0.231      0.446</span></span></code></pre></div>
+</div>
+<div id="item-exposure-control" class="section level2">
+<h2>Item exposure control</h2>
+<p>The <code>exposure</code> element is a numeric vector with one value
+per item <em>position</em> in the test (i.e., its length equals the
+number of items in the bank, and element <code>i</code> applies when the
+<code>i</code>th item is being selected). Two methods are supported.</p>
+<div id="randomesque" class="section level3">
+<h3>Randomesque</h3>
+<p>When the values are integers greater than or equal to 1, the next
+item is drawn at random from the <code>exposure[i]</code> most optimal
+candidates. A common choice is to sample from a larger set early in the
+test, when the ability estimate is poor anyway, and to become more
+selective later.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>exposure <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">3</span>, nitems)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>exposure[<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>] <span class="ot">&lt;-</span> <span class="dv">8</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>res_rq <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(<span class="at">mo =</span> mo, <span class="at">local_pattern =</span> pats, <span class="at">criteria =</span> <span class="st">&#39;MI&#39;</span>, <span class="at">start_item =</span> <span class="st">&#39;MI&#39;</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>                  <span class="at">design =</span> <span class="fu">list</span>(<span class="at">min_items =</span> <span class="dv">20</span>, <span class="at">max_items =</span> <span class="dv">20</span>, <span class="at">exposure =</span> exposure),</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>                  <span class="at">progress =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+<p>Note that this vector also applies to the first item when
+<code>start_item</code> is a selection criterion; to force a specific
+first item use <code>exposure[1] &lt;- 1</code> together with a numeric
+<code>start_item</code>.</p>
+</div>
+<div id="sympson-hetter" class="section level3">
+<h3>Sympson-Hetter</h3>
+<p>When all values lie between 0 and 1, the Sympson-Hetter method is
+used instead: once the most optimal item has been found it is
+administered with probability <code>exposure[i]</code>, and otherwise
+removed from the pool for that respondent and the next best item
+considered. In operational use these probabilities are calibrated with
+iterative simulations so that no item exceeds a target rate; here a
+single fixed value is used for illustration.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>res_sh <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(<span class="at">mo =</span> mo, <span class="at">local_pattern =</span> pats, <span class="at">criteria =</span> <span class="st">&#39;MI&#39;</span>, <span class="at">start_item =</span> <span class="st">&#39;MI&#39;</span>,</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>                  <span class="at">design =</span> <span class="fu">list</span>(<span class="at">min_items =</span> <span class="dv">20</span>, <span class="at">max_items =</span> <span class="dv">20</span>,</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>                                <span class="at">exposure =</span> <span class="fu">rep</span>(<span class="fl">0.6</span>, nitems)),</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>                  <span class="at">progress =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+</div>
+<div id="comparing-exposure" class="section level3">
+<h3>Comparing exposure</h3>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>rates <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">none =</span> <span class="fu">exposure_rates</span>(res_nocb), <span class="at">randomesque =</span> <span class="fu">exposure_rates</span>(res_rq),</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>               <span class="at">sympson_hetter =</span> <span class="fu">exposure_rates</span>(res_sh))</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">max =</span> <span class="fu">apply</span>(rates, <span class="dv">2</span>, max),</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>      <span class="at">unused =</span> <span class="fu">colMeans</span>(rates <span class="sc">==</span> <span class="dv">0</span>),</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>      <span class="at">sd =</span> <span class="fu">apply</span>(rates, <span class="dv">2</span>, sd))</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt;             none randomesque sympson_hetter</span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt; max    1.0000000   0.8800000      0.5600000</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="co">#&gt; unused 0.3333333   0.3444444      0.1222222</span></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt; sd     0.2687707   0.2673792      0.1841212</span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="fu">boxplot</span>(rates, <span class="at">ylab =</span> <span class="st">&#39;Exposure rate&#39;</span>)</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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NTHvzZ9AMYYOrb0aGdSBKxo1BAEGUFcwEqvmfn5NTan9+6lK2jW+3/IUhwGrt4+wf4ePPyTmdo1sjCu5xvee2OLE838dfvDmZXYFtgEunggw7uASIgDQQyWXER2Jlp58QU1DgAEAAJUwCxEAAKiEAAMAACohwAAAgEoIMAAAoBICDAAAqIQAAwAAKiHAAACASggwAACgEgIMAACohAADAAAqIcAAAIBKCDAAAKASAgwAAKiEAAMAACohwAAAgEoIMAAAoBICDAAAqIQAAwAAKiHAAACASggwAACgEgIMAACohAADAAAqIcAAAIBKCDAAAKASAgwAAKiEAAMAACohwAAAgEoIMAAAoBICDAAAqIQAAwAAKiHAAACASggwAACgEgIMAACohAADAAAqIcAAAIBKCDAAAKASAgwAAKiEAAMAACohwAAAgEoIMAAAoBICDAAAqIQAAwAAKiHAAACASggwAACgEgIMAACohAADAAAqIcAAAIBKCDAAAKASAgwAAKiEAAMAACohwAAAgEoIMAAAoBICDAAAqIQAAwAAKiHAAACASggwAACgEgIMAACohAADAAAq/R+EgIwb28AwxAAAAABJRU5ErkJggg==" /><!-- --></p>
+<p>The randomesque method mainly diversifies <em>which</em> items open
+the test and the order in which items appear, but items that are optimal
+for most respondents later in the test can still be heavily used. The
+Sympson-Hetter method acts directly on each item’s probability of
+administration, so it is better suited when a maximum exposure rate must
+be guaranteed. Both come at a (usually small) cost in measurement
+precision that can be quantified with the simulation approach from the
+<em>Monte Carlo simulations</em> tutorial.</p>
+</div>
+</div>
+<div id="heuristic-constraints" class="section level2">
+<h2>Heuristic constraints</h2>
+<p>The <code>constraints</code> element is a named list of integer
+vectors that restrict which items may be selected.</p>
+<table>
+<colgroup>
+<col width="40%" />
+<col width="60%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>excluded</code></td>
+<td>Items that may never be administered (e.g., items a respondent saw
+in a previous session)</td>
+</tr>
+<tr class="even">
+<td><code>independent</code></td>
+<td>Items that must never appear together in the same session (e.g.,
+“enemy” items with overlapping content)</td>
+</tr>
+<tr class="odd">
+<td><code>ordered</code></td>
+<td>Once any item in the set is selected, the full set is administered
+in the given order</td>
+</tr>
+<tr class="even">
+<td><code>unordered</code></td>
+<td>As <code>ordered</code>, but the remaining items in the set are
+administered in random order</td>
+</tr>
+<tr class="odd">
+<td><code>not_scored</code></td>
+<td>Items that are administered but not used for scoring (e.g., pilot
+items)</td>
+</tr>
+</tbody>
+</table>
+<p>All but <code>excluded</code> and <code>not_scored</code> may be
+supplied more than once in the list.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>constraints <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>    <span class="at">excluded =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>,                   <span class="co"># previously seen</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>    <span class="at">independent =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">11</span>, <span class="dv">12</span>),      <span class="co"># enemy items: at most one of these</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>    <span class="at">independent =</span> <span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">21</span>),</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>    <span class="at">ordered =</span> <span class="fu">c</span>(<span class="dv">30</span>, <span class="dv">31</span>, <span class="dv">32</span>),          <span class="co"># a testlet presented in order</span></span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>    <span class="at">unordered =</span> <span class="fu">c</span>(<span class="dv">40</span>, <span class="dv">41</span>, <span class="dv">42</span>, <span class="dv">43</span>)     <span class="co"># a testlet presented in any order</span></span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>)</span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a></span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>res_con <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(<span class="at">mo =</span> mo, <span class="at">local_pattern =</span> pats, <span class="at">criteria =</span> <span class="st">&#39;MI&#39;</span>, <span class="at">start_item =</span> <span class="st">&#39;MI&#39;</span>,</span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>                   <span class="at">design =</span> <span class="fu">list</span>(<span class="at">min_SEM =</span> <span class="fl">0.35</span>, <span class="at">constraints =</span> constraints),</span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>                   <span class="at">progress =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a></span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a><span class="co"># check the constraints across all simulees</span></span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>items <span class="ot">&lt;-</span> <span class="fu">lapply</span>(res_con, <span class="cf">function</span>(x) x<span class="sc">$</span>items_answered)</span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a><span class="fu">c</span>(<span class="at">any_excluded =</span> <span class="fu">any</span>(<span class="fu">sapply</span>(items, <span class="cf">function</span>(x) <span class="fu">any</span>(x <span class="sc">%in%</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>))),</span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a>  <span class="at">max_enemies_10_12 =</span> <span class="fu">max</span>(<span class="fu">sapply</span>(items, <span class="cf">function</span>(x) <span class="fu">sum</span>(x <span class="sc">%in%</span> <span class="dv">10</span><span class="sc">:</span><span class="dv">12</span>))),</span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a>  <span class="at">max_enemies_20_21 =</span> <span class="fu">max</span>(<span class="fu">sapply</span>(items, <span class="cf">function</span>(x) <span class="fu">sum</span>(x <span class="sc">%in%</span> <span class="dv">20</span><span class="sc">:</span><span class="dv">21</span>))))</span>
+<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a><span class="co">#&gt;      any_excluded max_enemies_10_12 max_enemies_20_21 </span></span>
+<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a><span class="co">#&gt;                 0                 1                 1</span></span>
+<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a></span>
+<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a><span class="co"># a session in which the ordered testlet was selected</span></span>
+<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a>with_testlet <span class="ot">&lt;-</span> <span class="fu">Filter</span>(<span class="cf">function</span>(x) <span class="fu">any</span>(x <span class="sc">%in%</span> <span class="dv">30</span><span class="sc">:</span><span class="dv">32</span>), items)</span>
+<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a><span class="cf">if</span>(<span class="fu">length</span>(with_testlet)) with_testlet[[<span class="dv">1</span>]]</span>
+<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a><span class="co">#&gt;  [1] 78 85 21 30 31 32 88 84 77 90 26  4 52 70 86</span></span></code></pre></div>
+<p>Note that a session will not terminate in the middle of an
+<code>ordered</code> or <code>unordered</code> set unless
+<code>design$allow_constrain_breaks = TRUE</code>.</p>
+<div id="pilot-items" class="section level3">
+<h3>Pilot items</h3>
+<p>Pilot (pre-test) items can be administered alongside the operational
+items so that response data can be collected for future calibration,
+without affecting the respondent’s score. The <code>not_scored</code>
+constraint does exactly this. Pilot items have no known parameters, so a
+placeholder set of parameters is used in <code>mo</code> and the items
+are typically inserted by a <code>customNextItem()</code> function or
+with a selection criterion that does not depend on their (fictional)
+parameters.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(df, mo, <span class="at">criteria =</span> <span class="st">&#39;MI&#39;</span>,</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>               <span class="at">design =</span> <span class="fu">list</span>(<span class="at">constraints =</span> <span class="fu">list</span>(<span class="at">not_scored =</span> <span class="fu">c</span>(<span class="dv">85</span><span class="sc">:</span><span class="dv">90</span>))))</span></code></pre></div>
+</div>
+</div>
+<div id="optimal-test-assembly-and-shadow-testing" class="section level2">
+<h2>Optimal test assembly and shadow testing</h2>
+<p>When there are many simultaneous constraints the heuristic approach
+above becomes unworkable. An alternative is to formulate item selection
+as a 0-1 integer programming problem: each item has a binary indicator
+<span class="math inline">\(x_j\)</span>, and the goal is to maximize
+<span class="math inline">\(\sum_j c_j x_j\)</span> (where <span class="math inline">\(c_j\)</span> is, for instance, the information of
+item <span class="math inline">\(j\)</span> at <span class="math inline">\(\hat\theta\)</span>) subject to a set of linear
+constraints <span class="math inline">\(\mathbf{A}\mathbf{x} \;\{\le, =,
+\ge\}\; \mathbf{b}\)</span>. In <em>shadow testing</em> (van der Linden,
+2005) this full-length test is re-assembled after each response, with
+already-administered items forced into the solution, and the most
+informative not-yet-administered item from the shadow test is given
+next. This guarantees that every completed test satisfies all the
+constraints.</p>
+<p>In <code>mirtCAT</code> the constraints are supplied as a function
+<code>constr_fun(design, person, test)</code> returning a
+<code>data.frame</code> with one row per constraint: the coefficients
+for each item, followed by the direction and the right-hand side. The
+<code>lpSolve</code> package then solves the problem in
+<code>findNextItem()</code> when an <code>objective</code> vector is
+supplied. Below each test must</p>
+<ol style="list-style-type: decimal">
+<li>contain exactly 15 items,</li>
+<li>contain exactly 7 algebra, 5 geometry, and 3 statistics items,</li>
+<li>include at most one of the enemy items 10, 11, and 12, and</li>
+<li>include at most 4 “hard” items (difficulty above 1.5).</li>
+</ol>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="sc">-</span>pars<span class="sc">$</span>d <span class="sc">/</span> pars<span class="sc">$</span>a1   <span class="co"># item difficulties</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>constr_fun <span class="ot">&lt;-</span> <span class="cf">function</span>(design, person, test){</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>    mo <span class="ot">&lt;-</span> <span class="fu">extract.mirtCAT</span>(test, <span class="st">&#39;mo&#39;</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>    nitems <span class="ot">&lt;-</span> <span class="fu">extract.mirt</span>(mo, <span class="st">&#39;nitems&#39;</span>)</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>    lhs <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>        <span class="at">total =</span> <span class="fu">rep</span>(<span class="dv">1</span>, nitems),</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>        <span class="at">algebra =</span> content <span class="sc">==</span> <span class="st">&#39;algebra&#39;</span>,</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>        <span class="at">geometry =</span> content <span class="sc">==</span> <span class="st">&#39;geometry&#39;</span>,</span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>        <span class="at">statistics =</span> content <span class="sc">==</span> <span class="st">&#39;statistics&#39;</span>,</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>        <span class="at">enemies =</span> <span class="dv">1</span><span class="sc">:</span>nitems <span class="sc">%in%</span> <span class="dv">10</span><span class="sc">:</span><span class="dv">12</span>,</span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>        <span class="at">hard =</span> b <span class="sc">&gt;</span> <span class="fl">1.5</span></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>    ) <span class="sc">*</span> <span class="dv">1</span></span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>    <span class="fu">data.frame</span>(lhs,</span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>               <span class="at">dirs =</span> <span class="fu">c</span>(<span class="st">&#39;==&#39;</span>, <span class="st">&#39;==&#39;</span>, <span class="st">&#39;==&#39;</span>, <span class="st">&#39;==&#39;</span>, <span class="st">&#39;&lt;=&#39;</span>, <span class="st">&#39;&lt;=&#39;</span>),</span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>               <span class="at">rhs =</span> <span class="fu">c</span>(<span class="dv">15</span>, <span class="dv">7</span>, <span class="dv">5</span>, <span class="dv">3</span>, <span class="dv">1</span>, <span class="dv">4</span>))</span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>}</span></code></pre></div>
+<p>The selection itself is carried out within a
+<code>customNextItem()</code> function: compute the criterion for each
+item, pass it as the <code>objective</code> to
+<code>findNextItem()</code>, and stop once the assembled test has been
+fully administered.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>shadowCAT <span class="ot">&lt;-</span> <span class="cf">function</span>(design, person, test){</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>    n_answered <span class="ot">&lt;-</span> <span class="fu">sum</span>(<span class="sc">!</span><span class="fu">is.na</span>(<span class="fu">extract.mirtCAT</span>(person, <span class="st">&#39;items_answered&#39;</span>)))</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>    <span class="cf">if</span>(n_answered <span class="sc">==</span> <span class="dv">15</span><span class="dt">L</span>) <span class="fu">return</span>(<span class="cn">NA</span>)</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>    objective <span class="ot">&lt;-</span> <span class="fu">computeCriteria</span>(<span class="at">person =</span> person, <span class="at">design =</span> design, <span class="at">test =</span> test,</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>                                 <span class="at">criteria =</span> <span class="st">&#39;MI&#39;</span>)</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>    <span class="fu">findNextItem</span>(<span class="at">person =</span> person, <span class="at">design =</span> design, <span class="at">test =</span> test,</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>                 <span class="at">objective =</span> objective)</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>}</span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a></span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>res_shadow <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(<span class="at">mo =</span> mo, <span class="at">local_pattern =</span> pats[<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>, ],</span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>                      <span class="at">design =</span> <span class="fu">list</span>(<span class="at">constr_fun =</span> constr_fun,</span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>                                    <span class="at">customNextItem =</span> shadowCAT),</span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a>                      <span class="at">progress =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+<p>Every test satisfies all of the constraints simultaneously.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>check <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">sapply</span>(res_shadow, <span class="cf">function</span>(x){</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>    it <span class="ot">&lt;-</span> x<span class="sc">$</span>items_answered</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>    <span class="fu">c</span>(<span class="at">n =</span> <span class="fu">length</span>(it), <span class="fu">table</span>(<span class="fu">factor</span>(content[it], <span class="at">levels =</span> <span class="fu">names</span>(content_prop))),</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>      <span class="at">enemies =</span> <span class="fu">sum</span>(it <span class="sc">%in%</span> <span class="dv">10</span><span class="sc">:</span><span class="dv">12</span>), <span class="at">hard =</span> <span class="fu">sum</span>(b[it] <span class="sc">&gt;</span> <span class="fl">1.5</span>))</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>}))</span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>check</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="co">#&gt;        n algebra geometry statistics enemies hard</span></span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a><span class="co">#&gt;  [1,] 15       7        5          3       0    0</span></span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a><span class="co">#&gt;  [2,] 15       7        5          3       0    0</span></span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="co">#&gt;  [3,] 15       7        5          3       0    0</span></span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a><span class="co">#&gt;  [4,] 15       7        5          3       1    0</span></span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a><span class="co">#&gt;  [5,] 15       7        5          3       1    0</span></span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a><span class="co">#&gt;  [6,] 15       7        5          3       0    0</span></span>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a><span class="co">#&gt;  [7,] 15       7        5          3       0    0</span></span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a><span class="co">#&gt;  [8,] 15       7        5          3       0    1</span></span>
+<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a><span class="co">#&gt;  [9,] 15       7        5          3       1    0</span></span>
+<span id="cb11-17"><a href="#cb11-17" tabindex="-1"></a><span class="co">#&gt; [10,] 15       7        5          3       1    1</span></span></code></pre></div>
+<p>The same machinery can be used for non-adaptive <em>optimal test
+assembly</em> by calling
+<code>findNextItem(..., all_index = TRUE)</code> on the object returned
+by <code>mirtCAT(..., design_elements = TRUE)</code>, which returns the
+full set of items solving the problem at the starting value of <span class="math inline">\(\theta\)</span>.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>CATdesign <span class="ot">&lt;-</span> <span class="fu">mirtCAT</span>(<span class="at">mo =</span> mo, <span class="at">design_elements =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>                     <span class="at">design =</span> <span class="fu">list</span>(<span class="at">constr_fun =</span> constr_fun))</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>objective <span class="ot">&lt;-</span> <span class="fu">computeCriteria</span>(CATdesign, <span class="at">criteria =</span> <span class="st">&#39;MI&#39;</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>form <span class="ot">&lt;-</span> <span class="fu">findNextItem</span>(CATdesign, <span class="at">objective =</span> objective, <span class="at">all_index =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="fu">sort</span>(form)</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="co">#&gt;  [1]  1  2  6  8 12 19 21 31 32 41 53 58 78 84 85</span></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a><span class="fu">table</span>(content[form])</span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a><span class="co">#&gt;    algebra   geometry statistics </span></span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a><span class="co">#&gt;          7          5          3</span></span></code></pre></div>
+<p>Note that supplying <code>constr_fun</code> disables the heuristic
+<code>constraints</code> list (other than <code>not_scored</code>),
+since all constraints should then be expressed in the integer
+program.</p>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<p>van der Linden, W. J. (2005). <em>Linear models for optimal test
+design</em>. Springer.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
